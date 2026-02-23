@@ -4,12 +4,10 @@ from PIL import Image
 import os
 from pathlib import Path
 
-# ============ CONFIGURATION ============
 INPUT_FOLDER = "validationarms"
 OUTPUT_FOLDER = "resized_images_validationarms"
 NEW_SIZE = (512, 512)
 IMAGE_EXTENSION = ".jpg"
-# =======================================
 
 def resize_images():
     """Resize all images in the input folder using PyTorch"""
