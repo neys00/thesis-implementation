@@ -6,7 +6,7 @@ WORDMARK = base64.b64encode((Path(__file__).resolve().parents[1] / "static/wordm
 
 
 def switch_theme():
-    st.session_state.dark_mode = st.session_state.theme_choice == "Dark"
+    st.session_state.dark_mode = not st.session_state.dark_mode
     st.query_params["theme"] = "dark" if st.session_state.dark_mode else "light"
 
 
@@ -22,12 +22,13 @@ def heading():
             with st.container(key="mobile_menu"):
                 with st.popover("Menu"):
                     st.html('<nav aria-label="Studio sections"><a href="#studio">Studio</a> · <a href="#research">Research</a> · <a href="#about">About</a></nav>')
-            st.radio(
-                "Appearance", ("Light", "Dark"), index=int(st.session_state.dark_mode),
-                key="theme_choice", horizontal=True, label_visibility="collapsed",
-                on_change=switch_theme,
-            )
+            action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
+            st.button(action, key="theme_button", help=action, on_click=switch_theme)
             with st.popover("Help"):
+                if st.button("Replay introduction"):
+                    st.session_state.opened = False
+                    st.session_state.replay_intro = True
+                    st.rerun()
                 st.markdown("**How IMPRINT works**")
                 st.markdown(
                     "1. **Upload a body photo and tattoo design.** Use a still PNG, JPEG or WebP.\n2. **Confirm the body part.** Choose Arm, Leg or Back in the photo card.\n3. **Adjust the tattoo.** Drag to move, pull a corner to resize, or use Adjust under the canvas. Choose **Confirm placement**, then **Generate preview**.\n4. **Compare results.** Switch between side-by-side and slider views.\n5. **Download.** Download the chosen full-size photograph."

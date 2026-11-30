@@ -56,8 +56,9 @@
 
 [data-testid=stMainBlockContainer] {
     --gutter: 32px;
-    max-width: none;
-    padding: 24px 0 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 24px var(--gutter) 0;
     margin: auto;
     min-height: 100dvh;
     display: flex;
@@ -67,18 +68,20 @@
 [data-testid=stMainBlockContainer]>.stVerticalBlock {
     gap: 0;
     flex: 1;
+    width: 100%;
+    min-width: 0;
 }
 
 [data-testid=stMainBlockContainer]>.stVerticalBlock>* {
-    width: calc(100% - 2 * var(--gutter));
+    width: 100%;
     max-width: 1606px;
     margin-inline: auto;
 }
 
 [data-testid=stMainBlockContainer]>.stVerticalBlock>:has(.imprint-foot) {
-    width: 100%;
+    width: calc(100% + 2 * var(--gutter));
     max-width: none;
-    margin: auto 0 0;
+    margin: auto calc(-1 * var(--gutter)) 0;
     padding-top: 24px;
 }
 

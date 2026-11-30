@@ -126,8 +126,8 @@
         video { width:min(82vw,1280px); max-height:86dvh; object-fit:contain; }
         @media(max-width:767px){video{width:70vw;max-height:64dvh}}
         #surface {height:100dvh;background:#171717;border-radius:14px}
-        #surface::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:3px solid #d9ff3f;mask:linear-gradient(black,black) top left/42px 42px,linear-gradient(black,black) top right/42px 42px,linear-gradient(black,black) bottom left/42px 42px,linear-gradient(black,black) bottom right/42px 42px;mask-repeat:no-repeat}
-        #surface:has(#empty:not([hidden]))::before{content:"";position:absolute;inset:14% 22%;pointer-events:none;background:linear-gradient(#777,#777) left 5px top/1px 11px,linear-gradient(#777,#777) left top 5px/11px 1px,linear-gradient(#777,#777) right 5px top/1px 11px,linear-gradient(#777,#777) right top 5px/11px 1px,linear-gradient(#777,#777) left 5px bottom/1px 11px,linear-gradient(#777,#777) left bottom 5px/11px 1px,linear-gradient(#777,#777) right 5px bottom/1px 11px,linear-gradient(#777,#777) right bottom 5px/11px 1px;background-repeat:no-repeat}
+        #viewport::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:3px solid #d9ff3f;mask:linear-gradient(black,black) top left/42px 42px,linear-gradient(black,black) top right/42px 42px,linear-gradient(black,black) bottom left/42px 42px,linear-gradient(black,black) bottom right/42px 42px;mask-repeat:no-repeat}
+        #viewport:has(#empty:not([hidden]))::before{content:"";position:absolute;inset:14% 22%;pointer-events:none;background:linear-gradient(#777,#777) left 5px top/1px 11px,linear-gradient(#777,#777) left top 5px/11px 1px,linear-gradient(#777,#777) right 5px top/1px 11px,linear-gradient(#777,#777) right top 5px/11px 1px,linear-gradient(#777,#777) left 5px bottom/1px 11px,linear-gradient(#777,#777) left bottom 5px/11px 1px,linear-gradient(#777,#777) right 5px bottom/1px 11px,linear-gradient(#777,#777) right bottom 5px/11px 1px;background-repeat:no-repeat}
         #empty::before {content:"↑";display:grid;place-items:center;margin:0 auto 32px;width:64px;height:64px;border-radius:50%;background:#d9ff3f;color:#101010;outline:1px solid #d9ff3f;outline-offset:14px;font:32px system-ui}
         #empty strong {font:750 clamp(20px,5vw,29px) system-ui}
         #empty p {font:13px/1.5 monospace}
@@ -141,7 +141,9 @@
         }
     </style>
     <style>
-        #tools{flex-wrap:wrap;justify-content:flex-end;max-width:95%}
+        #surface{display:grid;grid-template-rows:auto minmax(0,1fr);background:#0c0c0d}
+        #viewport{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:14px;background:#171717}
+        #tools{position:static;flex-wrap:wrap;justify-content:flex-end;padding-bottom:8px}
         #tools button{font:14px monospace;border-radius:8px}
         #empty small{color:#bbb;font:12px/1.5 monospace;margin:0 0 22px}
         #controls{padding:22px 24px 24px;color:#f7f5ee;--fill:#d9ff3f;--track:#454544}
@@ -179,8 +181,24 @@
         #controls:has(#reset:disabled) #reset{margin-top:14px}
         #controls:has(#reset:disabled) #axes input{height:36px;min-height:36px}
         #controls:has(#reset:disabled) #reset{min-height:40px}
+        .adjust-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 16px;padding-top:12px}
+        #controls .adjust-fields>*{min-width:0;margin:0}
+        #controls .adjust-fields #reset{margin:0;white-space:normal;height:auto;padding:9px 14px}
+        @media(min-width:540px){
+            .adjust-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+            .adjust-fields #axes,.adjust-fields #reset{grid-column:1/-1}
+        }
         button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #d9ff3f;outline-offset:2px}
         #surface:fullscreen{height:100vh;width:100vw}
+        #confirmHere{position:absolute;bottom:14px;right:14px;background:#d9ff3f;color:#111;border-radius:999px}
+        #tools button{border-radius:999px}
+        @font-face{font-family:Afacad;src:url('/app/static/AfacadFlux.ttf') format('truetype');font-weight:100 1000;font-display:swap}
+        #empty strong{font:700 clamp(22px,5vw,30px)/1.15 Afacad,system-ui}
+        #empty p{margin:8px 0 18px;color:#cbc9c1}
+        @media(max-width:540px),(max-height:370px){
+            #viewport:has(#empty:not([hidden]))::before{display:none}
+            #empty::before{width:48px;height:48px;outline-offset:8px;margin-bottom:22px}
+        }
     </style>
 </head>
 <body>
@@ -190,13 +208,6 @@
     </div>
 
     <div id="surface" hidden>
-        <canvas aria-label="Tattoo placement canvas. Use the adjustment fields or arrow keys for positioning." tabindex="0"></canvas>
-        <div id="empty">
-            <strong>Your photo appears here</strong>
-            <p>Add a body photo in Your Images.</p>
-            <small>A well-lit, front-facing photo works best.</small>
-            <button id="browse" type="button">Browse files</button>
-        </div>
         <div id="tools">
             <button id="undo" type="button" title="Undo last edit" aria-label="Undo last edit">↶</button>
             <button id="redo" type="button" title="Redo last edit" aria-label="Redo last edit">↷</button>
@@ -205,10 +216,20 @@
             <button id="plus" type="button" title="Zoom in" aria-label="Zoom in">+</button>
             <button id="full" type="button" title="Toggle full screen" aria-label="Toggle full screen">⛶</button>
         </div>
+        <div id="viewport">
+        <canvas aria-label="Tattoo placement canvas. Use the adjustment fields or arrow keys for positioning." tabindex="0"></canvas>
+        <button type="button" id="confirmHere" hidden>Confirm placement</button>
+        <div id="empty">
+            <strong>Your photo appears here</strong>
+            <p>Add a body photo in Your Images.</p>
+            <button id="browse" type="button">Browse files</button>
+        </div>
+        </div>
     </div>
 
     <details id="controls" hidden>
         <summary>Adjust<i aria-hidden="true"></i></summary>
+        <div class="adjust-fields">
         <label>Size <output></output>
             <input id="size" type="range" min="0.08" max="0.95" step="0.01">
         </label>
@@ -223,6 +244,7 @@
             <label>Position Y<input id="y" aria-label="Position Y in pixels" type="number" min="0" step="1"></label>
         </div>
         <button id="reset" type="button">Reset placement</button>
+        </div>
     </details>
 
     <button id="action" type="button" hidden></button>
@@ -462,6 +484,7 @@
         }
 
         function sync() {
+            $("confirmHere").disabled = !a.edit || !a.part || !photo?.naturalWidth || !art?.naturalWidth;
             for (const key of inputs) {
                 const input = $(key);
                 const axis = key === "x" || key === "y";
@@ -748,23 +771,29 @@
             clearTimeout(introTimer);
             video.pause();
             parent.document.documentElement.classList.remove("imprint-introducing");
+            emit("opened");
         }
 
-        function startIntro() {
+        async function startIntro() {
             if (introStarted || introFinished) return;
             introStarted = true;
-            if (getStored("imprint.introduced") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            if (!a.replay && (getStored("imprint.introduced") || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
                 finishIntro();
                 return;
             }
-            setStored("imprint.introduced", "1");
             $("splash").hidden = false;
-            video.onplaying = () => {if (!introFinished) parent.document.documentElement.classList.add("imprint-introducing");};
-            video.src = typeof a.intro_src === "string" ? a.intro_src : "/app/static/ink-preloader.webm";
+            parent.document.documentElement.classList.add("imprint-introducing");
+            video.onplaying = () => {setStored("imprint.introduced", "1");clearTimeout(introTimer);};
             video.onended = video.onerror = finishIntro;
             $("skip").onclick = finishIntro;
-            introTimer = setTimeout(finishIntro, 4800);
-            try { video.play()?.catch(finishIntro); } catch { finishIntro(); }
+            introTimer = setTimeout(finishIntro, 12000);
+            try {
+                const response = await fetch("/app/static/ink-preloader.webm");
+                if (!response.ok) throw Error("Video unavailable");
+                if (introFinished) return;
+                video.src = URL.createObjectURL(new Blob([await response.arrayBuffer()], {type:"video/webm"}));
+                if (!introFinished) await video.play();
+            } catch { finishIntro(); }
         }
 
         function mediaQuery() {
@@ -775,7 +804,7 @@
         const phone = mediaQuery();
         const adaptControls = () => {
             if (a.role === "controls") {
-                $("controls").open = !phone.matches;
+                $("controls").open = Boolean(a.edit && !phone.matches);
                 queueHeight();
             }
         };
@@ -840,12 +869,15 @@
             const key = `imprint/${a.session ?? "default"}/${a.pair ?? "default"}`;
             connect(key);
             if (role === "canvas") {
+                $("confirmHere").hidden = !a.edit;
+                $("confirmHere").disabled = !a.part || !a.art;
+                $("confirmHere").onclick = () => emit("confirm", {placement:{...draft}});
                 connectAssets();
                 const h = finite(a.canvas_height ?? a.height, 0);
                 $("surface").style.setProperty("--canvas-height", h > 0 ? `${Math.max(310, h)}px` : "");
                 $("empty").hidden = Boolean(a.photo);
-                $("empty").querySelector("strong").textContent = "Drop a photo or browse";
-                $("empty").querySelector("p").textContent = "Add a body photo to begin";
+                $("empty").querySelector("strong").textContent = "Add your body photo";
+                $("empty").querySelector("p").textContent = "Choose a well-lit photo to begin.";
                 $("browse").onclick = () => parent.document.querySelector('.st-key-body_picker input[type=file]')?.click();
                 $("surface").ondragover = event => {if (!a.photo) event.preventDefault();};
                 $("surface").ondrop = event => {
@@ -856,7 +888,6 @@
                         input.dispatchEvent(new Event("change",{bubbles:true}));
                     }
                 };
-                $("tools").hidden = false;
                 $("undo").hidden = $("redo").hidden = !a.edit;
                 if (!a.edit) resetGesture();
                 load("photo", a.photo);
@@ -866,7 +897,7 @@
                 assets?.close();
                 assets = null;
             }
-            if (role === "controls" && old.role !== "controls") adaptControls();
+            if (role === "controls" && (old.role !== "controls" || old.edit !== a.edit)) adaptControls();
             if (role === "action") updateAction(old);
             sync();
             queueHeight();

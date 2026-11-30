@@ -13,7 +13,7 @@ import torch
 from models.model_loader import identity, infer
 from models.realism import forward, revision
 from pipeline import body_detection as anatomy
-from pipeline.cyclegan_inference import frame, normalize, denormalize
+from pipeline.cyclegan_inference import frame, normalize, denormalize, translate
 from pipeline.preprocessing import decode, body_canvas, bbox
 from pipeline.settings import Adjustments, implementation_id
 from pipeline.tattoo_extraction import extract
@@ -175,30 +175,38 @@ def integrate(base, full, mask, raw, info, opacity):
 @st.cache_data(show_spinner=False, max_entries=8)
 def refined(key, version, _base, _full, _mask, _bounds, opacity):
     crop, _, info = frame(_full, _mask, _bounds)
-    raw = denormalize(forward(normalize(crop), version))
+    if isinstance(version, tuple):
+        raw, _, _ = translate(crop, version[0], version[1])
+    else:
+        raw = denormalize(forward(normalize(crop), version))
     return integrate(_base, _full, _mask, raw, info, opacity)
 
 
-def generate(body_hash, design_hash, part, placement, body, ink_future, progress):
-    progress("Preparing artwork")
-    ink = ink_future.result()
-    progress("Warping the tattoo")
+def placed_composite(body_hash, design_hash, part, placement, body, ink):
     base, warped, bounds = geometry(
         body_hash, design_hash, part, *placement[:4], body, ink
     )
     opacity = placement[4]
     full = composite(base, warped, opacity)
+    return base, warped, bounds, full
+
+
+def generate(body_hash, design_hash, part, placement, body, ink_future, progress, study_generator=False, prepared=None):
+    base, warped, bounds, full = prepared if prepared is not None else placed_composite(
+        body_hash, design_hash, part, placement, body, ink_future.result())
+    opacity = placement[4]
     result = {"Original": base, "TPS": full}
     warning = None
     progress("Refining the tattoo")
     try:
-        if not revision():
+        version = (identity("cyclegan"), implementation_id()) if study_generator else revision()
+        if not version:
             raise FileNotFoundError(
                 "CycleGAN needs G_A_TPS_to_real.pth. The TPS photo is ready."
             )
         result["Refined"] = refined(
             (body_hash, design_hash, part, placement),
-            revision(),
+            version,
             base,
             full,
             warped.mask,

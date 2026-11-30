@@ -27,10 +27,15 @@ for key, value in dict(
 ).items():
     s.setdefault(key, value)
 st.html(theme_css(s.dark_mode))
-with st.container(key="intro"):
-    live(role="intro", key="intro-video", default=None)
+if not s.get("opened"):
+    with st.container(key="intro"):
+        if live(role="intro", replay=s.get("replay_intro", False), key="intro-video", default=None):
+            s.pop("replay_intro", None)
+            s.opened = True
+            st.rerun()
+    st.stop()
 
-from pipeline.studio_render import workers, cropped_art, generate, full_export
+from pipeline.studio_render import workers, cropped_art, generate, full_export, placed_composite, revision
 from ui.studio_inputs import picker, invalidate
 from ui.studio_media import comparison_slider
 
@@ -80,7 +85,10 @@ def workspace():
         )
         with st.container(key="canvas_panel"):
             stage = "Preview ready" if output else "Generating" if job else "Placement confirmed" if confirmed else "Ready" if body and design else "Awaiting tattoo" if body else "Empty"
-            st.html(f'<div class="studio-stage" role="status">Placement studio /<br><strong>{stage}</strong></div>')
+            if confirmed and not output and not job:
+                st.html('<div class="confirmed-heading"><h2>Placement studio</h2><span role="status">✓ Placement confirmed</span></div>')
+            else:
+                st.html(f'<div class="studio-stage studio-heading"><h2>Placement studio</h2><strong role="status">{stage}</strong></div>')
             raw = uri(body["photo"].rgb) if body else ""
             pending_art = bool(design and not s.extract.done())
             art = uri(design["photo"].rgb) if design else ""
@@ -88,11 +96,21 @@ def workspace():
                 art = uri(cropped_art(s.extract.result()))
             if output:
                 raw = uri(output[0].get("Refined", output[0]["TPS"]))
+            elif confirmed:
+                _, _, (left, top, right, bottom), full = s.placed
+                raw = uri(full[top:bottom, left:right])
+                common["placing"] = False
             with st.container(key="placement_surface"):
-                live(role="canvas", photo=raw, art=art, **common, key="surface", default=None)
+                decision = live(role="canvas", photo=raw, art=art, part=s.part, **common, key="surface", default=None)
             from html import escape
             filename = escape(body["name"]) if body else "No file loaded"
-            st.html(f'<div class="surface-foot"><span>{filename}</span><span>{stage}</span></div>')
+            if confirmed and not output and not job:
+                with st.container(key="confirmed_footer", horizontal=True):
+                    st.html(f'<div class="confirmed-file"><strong>{escape(s.part)}</strong><span>{filename}</span></div>')
+                    st.button("Edit placement", key="edit_confirmed", on_click=invalidate)
+            else:
+                if body:
+                    st.html(f'<div class="surface-foot"><span>{filename}</span></div>')
             if pending_art:
                 import json
 
@@ -120,21 +138,26 @@ def workspace():
                 finish_art()
             with st.container(key="adjust_slot"):
                 live(role="controls", confirmed=bool(confirmed), **common, key="sliders", default=None)
-            if common["placing"] and not job:
-                if confirmed:
-                    st.button("Edit placement", key="edit_confirmed", on_click=invalidate)
-                else:
-                    with st.container(key="placement_decision"):
-                        decision = live(role="action", intent="confirm", enabled=bool(s.part),
-                                        **common, key="confirm_placement", default=None)
-                    if (decision and decision.get("action") == "confirm" and decision.get("pair") == pair
-                            and decision["id"] != s.get("last_confirmation") and s.part):
-                        s.last_confirmation = decision["id"]
-                        s.confirmed_placement = decision["placement"]
-                        st.rerun()
+            if body and design and s.step == "place" and not job and not confirmed:
+                if (decision and decision.get("action") == "confirm" and decision.get("pair") == pair
+                        and decision["id"] != s.get("last_confirmation") and s.part):
+                    s.last_confirmation = decision["id"]
+                    draft = decision["placement"]
+                    params = tuple(float(draft[k]) for k in ("x","y","size","angle","opacity"))
+                    try:
+                        with st.spinner("Applying TPS to the confirmed placement…"):
+                            s.placed = placed_composite(body["hash"], design["hash"], s.part, params, body["photo"], s.extract.result())
+                        s.confirmed_placement = draft
+                    except (ValueError, RuntimeError, OSError) as exc:
+                        s.issue = str(exc)
+                    st.rerun()
         with st.container(key="right_panel"):
             with st.container(key="results_slot"):
                 st.header("Results")
+                study_generator = False
+                if confirmed and not revision() and not output:
+                    study_generator = st.checkbox("Use study CycleGAN (7,000-step checkpoint)", value=True, key="use_study_generator",
+                        help="The replacement TPS-to-real weights are unavailable. The installed study generator is selected. Clear this option for TPS only.")
                 if not output:
                     hint = "Awaiting images" if not body or not design else "Generating…" if job else "Awaiting preview"
                     st.html('<div class="compare-idle"><b>Side by side</b><span>Slider</span></div><div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
@@ -216,7 +239,7 @@ def workspace():
                     s.last_event = event["id"]
                     if (
                         event["action"] == "generate"
-                        and confirmed and common["placing"]
+                        and confirmed and s.step == "place"
                         and s.part
                         and not job
                     ):
@@ -246,6 +269,8 @@ def workspace():
                                     body["photo"],
                                     s.extract,
                                     updates.put,
+                                    study_generator,
+                                    s.placed,
                                 ),
                                 updates,
                             )

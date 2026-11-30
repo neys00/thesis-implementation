@@ -12,7 +12,7 @@ def invalidate():
     job = s.pop("job", None)
     if job:
         job[0].cancel()
-    for key in ("rendered", "export", "issue", "confirmed_placement"):
+    for key in ("rendered", "export", "issue", "confirmed_placement", "placed"):
         s.pop(key, None)
     s.step = "place" if s.body and s.design else "upload"
 
@@ -25,7 +25,9 @@ def assign(role, name, data):
     task = "suggest" if role == "body" else "extract"
     s[task] = workers().submit(suggestion if role == "body" else artwork, key, photo)
     s[task + "_seen"] = False
-    if role == "body" and replacing:
+    if role == "body":
+        if replacing:
+            s.pop("candidate_part", None)
         s.part = None
     invalidate()
 
@@ -39,6 +41,7 @@ def remove(role):
         future.cancel()
     if role == "body":
         s.part = None
+        s.pop("candidate_part", None)
     invalidate()
 
 
@@ -62,10 +65,16 @@ def example():
         s[role + "_rev"] += 1
 
 
-def confirm(part):
-    if s.part != part:
-        s.part = part
+def choose(part):
+    if s.get("candidate_part") != part:
+        s.candidate_part = part
+        s.part = None
         invalidate()
+
+
+def confirm_part():
+    if s.body and s.get("candidate_part"):
+        s.part = s.candidate_part
 
 
 def picker(role):
@@ -118,8 +127,8 @@ def picker(role):
                         st.button(
                             part,
                             key="part_" + part,
-                            type="primary" if s.part == part else "secondary",
-                            on_click=confirm,
+                            type="primary" if s.get("candidate_part") == part else "secondary",
+                            on_click=choose,
                             args=(part,),
                         )
                 if not s.part:
@@ -150,6 +159,10 @@ def picker(role):
                                 show_suggestion()
 
                         finish_suggestion()
+                    if s.get("candidate_part"):
+                        st.button(f"Confirm photo shows {s.candidate_part.lower()}", key="confirm_part", on_click=confirm_part)
+                else:
+                    st.caption(f"Confirmed body part · {s.part}")
         elif not body and not s.body:
             st.html('<div class="locked-design">Add a body photo first</div>')
             return
@@ -185,4 +198,4 @@ def picker(role):
             if body and not item:
                 with st.container(key="empty_parts", horizontal=True):
                     for part in ("Arm", "Leg", "Back"):
-                        st.button(part, key="empty_" + part, type="primary" if (s.part or "Arm") == part else "secondary", on_click=confirm, args=(part,))
+                        st.button(part, key="empty_" + part, type="primary" if s.get("candidate_part") == part else "secondary", on_click=choose, args=(part,))

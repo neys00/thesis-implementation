@@ -48,7 +48,9 @@ with sync_playwright() as p:
     expect(page.get_by_text("design.png", exact=True)).to_have_count(1, timeout=30000)
     expect(action).to_be_disabled()
     page.get_by_role("button", name="Arm", exact=True).click()
-    confirmation = component("placement_decision").get_by_role("button", name="Confirm placement")
+    confirmation = component("placement_surface").get_by_role("button", name="Confirm placement")
+    expect(confirmation).to_be_disabled()
+    page.get_by_role("button", name="Confirm photo shows arm").click()
     expect(confirmation).to_be_enabled(timeout=30000)
     expect(action).to_be_disabled()
     surface = component("placement_surface")
@@ -76,6 +78,9 @@ with sync_playwright() as p:
     x_field.press("Tab")
     confirmation.click()
     expect(action).to_be_enabled(timeout=30000)
+    study_model = page.get_by_role("checkbox", name="Use study CycleGAN", exact=False)
+    if study_model.count():
+        study_model.check()
     expect(slider).to_be_disabled()
     expect(x_field).to_have_value("520")
     page.get_by_role("button", name="Edit placement").click()
@@ -87,6 +92,7 @@ with sync_playwright() as p:
     action.click()
     page.get_by_role("button", name="Adjust placement").wait_for(timeout=120000)
     expect(action).to_have_text("Download PNG")
+    expect(page.get_by_role("radio", name="Refined (CycleGAN)")).to_have_count(1)
     page.screenshot(path=str(ROOT / "reports/studio-results.png"),full_page=True)
     with page.expect_download() as dl:
         action.click()
