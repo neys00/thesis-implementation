@@ -1,0 +1,19 @@
+[server]
+address = "127.0.0.1"
+headless = true
+maxUploadSize = 16
+enableStaticServing = true
+runOnSave = true
+folderWatchBlacklist = [".venv", ".bootstrap", "weights"]
+[browser]
+gatherUsageStats = false
+serverAddress = "127.0.0.1"
+[client]
+toolbarMode = "minimal"
+[theme]
+base = "light"
+primaryColor = "#687d12"
+backgroundColor = "#edeae4"
+secondaryBackgroundColor = "#e7e5dc"
+textColor = "#111210"
+font = "sans serif"

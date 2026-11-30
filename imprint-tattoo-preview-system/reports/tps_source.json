@@ -1,0 +1,57 @@
+{
+  "notebook_sha256": "d194c522cce907e160d38a71edb7dc94281f09655a3fd12b09fb0af6e5381357",
+  "source_url": "https://colab.research.google.com/drive/1JmuyckSMNo5WEqdkxccGOJiOE7uHM7yu",
+  "module_sha256": "3da42a31b25cdd167d0ba55675b698527480377e267f46f84900d0a120e76d10",
+  "functions": [
+    {
+      "cell": 16,
+      "name": "generate_region_control_points",
+      "sha256": "e590f371bec1e5836b99c87a5c7083c4b775593d699ee5b9dc2cc764a043b6c4"
+    },
+    {
+      "cell": 20,
+      "name": "generate_tattoo_control_points",
+      "sha256": "3b247e8fd2562bc9a0ffdd5e4aca91fd6fe21d166564b6746ac700b6e6e7cfa9"
+    },
+    {
+      "cell": 21,
+      "name": "parse_polygon_points",
+      "sha256": "f57ff49eb0d98d6302cb402bf2084f4aa9bc530f0ab2f448dad320e9c5f1beeb"
+    },
+    {
+      "cell": 22,
+      "name": "parse_cvat_point_string",
+      "sha256": "2be62d3acb76e699daec4c471bc4e64688447f961b6f9ed74f98a00cec0b8c79"
+    },
+    {
+      "cell": 22,
+      "name": "get_point_guides",
+      "sha256": "fff37c29744716e25dfc1e02e74dc1b937bbb681e7c2f90027947cdb3151ad72"
+    },
+    {
+      "cell": 22,
+      "name": "scale_points_to_image",
+      "sha256": "d36a680a8dc670bc291c4ece9c65a409b7f0bf039b9083a3259d2e6290194d79"
+    },
+    {
+      "cell": 22,
+      "name": "scaled_guides",
+      "sha256": "7a1e05bb358249844c16f7c668d89dd9df90e64f0881f133d915e12c0c148844"
+    },
+    {
+      "cell": 22,
+      "name": "_curve_at_y",
+      "sha256": "e1ee067bef554456dce4b461eec7f27f2e177516981900deebb500185d58a7b8"
+    },
+    {
+      "cell": 22,
+      "name": "_horizontal_curve_x",
+      "sha256": "a4f7bfaa8711b1b87547e4e091812c37e0a631c69b8c71f3d39afb49b2d6d8c7"
+    },
+    {
+      "cell": 22,
+      "name": "generate_back_guided_control_points",
+      "sha256": "3ea91778da08f2eb9f07af21ef31870831de52d4b65d48be0b402a04d4d4d70d"
+    }
+  ]
+}

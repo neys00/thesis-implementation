@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font: 14px/1.4 Consolas, monospace;
+            color: #f7f5ee;
+        }
+        button, input, summary { font: inherit; }
+        button, summary { cursor: pointer; }
+        button {
+            min-height: 44px;
+            padding: 0 16px;
+            border: 1px solid #686862;
+            border-radius: 999px;
+            background: #222;
+            color: white;
+            transition: background .18s, transform .18s;
+        }
+        button:hover:enabled { background: #383833; }
+        button:active:enabled { transform: scale(.97); }
+        button:focus-visible, summary:focus-visible,
+        input:focus-visible, canvas:focus-visible {
+            outline: 3px solid #a2bc20;
+            outline-offset: 2px;
+        }
+        button:disabled { opacity: .55; cursor: default; }
+        [hidden] { display: none !important; }
+        #action {
+            width: 100%;
+            background: #d9ff3f;
+            color: #0c0c0d;
+            border-color: #121212;
+            font-weight: bold;
+        }
+        #action:hover:enabled { background: #c9ee20; }
+        #surface {
+            position: relative;
+            height: var(--canvas-height, clamp(310px, 75vw, 720px));
+            min-height: 310px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #181819;
+            isolation: isolate;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            user-select: none;
+        }
+        #empty {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-content: center;
+            text-align: center;
+            color: #eee;
+            padding: 24px;
+            pointer-events: none;
+        }
+        #empty strong { font: 600 24px system-ui; }
+        #tools {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            display: flex;
+            gap: 4px;
+        }
+        #tools button {
+            background: #191919eb;
+            width: 44px;
+            padding: 0;
+            font-size: 18px;
+        }
+        details {
+            background: #151515;
+            border-radius: 18px;
+            padding: 16px;
+        }
+        summary {
+            min-height: 44px;
+            line-height: 44px;
+            font-weight: bold;
+            letter-spacing: .08em;
+        }
+        label {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 2px;
+            align-items: center;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        input {
+            accent-color: #d9ff3f;
+            width: 100%;
+            min-width: 0;
+            grid-column: 1 / -1;
+            min-height: 44px;
+        }
+        #axes { display: flex; gap: 12px; }
+        #axes label { flex: 1; min-width: 0; }
+        input[type="number"] {
+            background: #292929;
+            color: white;
+            border: 1px solid #888;
+            border-radius: 8px;
+            padding: 6px;
+        }
+        .note { color: #ccc; font-size: 12px; }
+        #splash {
+            position: relative;
+            height: var(--intro-height, clamp(310px, 75vw, 720px));
+            background: #0c0c0d;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+        video { width: min(100%, 800px); max-height: 85%; }
+        #skip { position: absolute; bottom: 8%; right: 8%; }
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="splash" hidden>
+        <video muted playsinline preload="auto"></video>
+        <button id="skip" type="button">Skip intro</button>
+    </div>
+
+    <div id="surface" hidden>
+        <canvas aria-label="Tattoo placement canvas. Use the adjustment fields or arrow keys for positioning." tabindex="0"></canvas>
+        <div id="empty">
+            <strong>Your photo appears here</strong>
+            <p>Add a body photo in Your Images.</p>
+        </div>
+        <div id="tools">
+            <button id="undo" type="button" title="Undo last edit" aria-label="Undo last edit">↶</button>
+            <button id="redo" type="button" title="Redo last edit" aria-label="Redo last edit">↷</button>
+            <button id="zoom" type="button" title="Zoom in" aria-label="Zoom in">1×</button>
+        </div>
+    </div>
+
+    <details id="controls" hidden>
+        <summary>Adjust</summary>
+        <label>Size <output></output>
+            <input id="size" type="range" min="0.08" max="0.95" step="0.01">
+        </label>
+        <label>Rotation <output></output>
+            <input id="angle" type="range" min="-180" max="180" step="1">
+        </label>
+        <label>Opacity <output></output>
+            <input id="opacity" type="range" min="0" max="1" step="0.01">
+        </label>
+        <div id="axes">
+            <label>Position X (px)<input id="x" type="number" min="0" step="1"></label>
+            <label>Position Y (px)<input id="y" type="number" min="0" step="1"></label>
+        </div>
+    </details>
+
+    <button id="action" type="button" hidden></button>
+
+    <script>
+        "use strict";
+
+        const $ = id => document.getElementById(id);
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const video = document.querySelector("video");
+        const inputs = ["size", "angle", "opacity", "x", "y"];
+        const touches = new Map();
+        const memory = new Map();
+        const MAX_HISTORY = 40;
+
+        let a = {};
+        let pair = "";
+        let draft = initial();
+        let undo = [];
+        let redo = [];
+        let channel = null;
+        let assets = null;
+        let photo = null;
+        let art = null;
+        let photoSource = "";
+        let artSource = "";
+        let rect = null;
+        let handles = [];
+        let gesture = null;
+        let pinch = null;
+        let scale = 1;
+        let pending = false;
+        let downloaded = null;
+        let introStarted = false;
+        let introFinished = false;
+        let introTimer = null;
+        let lastHeight = -1;
+        let drawFrame = 0;
+        let heightFrame = 0;
+        let revision = 0;
+
+        function initial() {
+            return { x: .5, y: .5, size: .38, angle: 0, opacity: .95 };
+        }
+
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+        const finite = (value, fallback) =>
+            value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value))
+                ? Number(value) : fallback;
+
+        function normalize(value) {
+            const v = value && typeof value === "object" ? value : {};
+            const d = initial();
+            return {
+                x: clamp(finite(v.x, d.x), 0, 1),
+                y: clamp(finite(v.y, d.y), 0, 1),
+                size: clamp(finite(v.size, d.size), .08, .95),
+                angle: clamp(finite(v.angle, d.angle), -180, 180),
+                opacity: clamp(finite(v.opacity, d.opacity), 0, 1)
+            };
+        }
+
+        function normalizeHistory(value) {
+            return Array.isArray(value) ? value.slice(-MAX_HISTORY).map(normalize) : [];
+        }
+
+        function send(type, extra = {}) {
+            window.parent.postMessage({ isStreamlitMessage: true, type, ...extra }, "*");
+        }
+
+        function emit(action, extra = {}) {
+            const id = typeof globalThis.crypto?.randomUUID === "function"
+                ? globalThis.crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            send("streamlit:setComponentValue", {
+                value: { action, id, pair: a.pair, ...extra },
+                dataType: "json"
+            });
+        }
+
+        function getStored(key) {
+            try {
+                return sessionStorage.getItem(key) ?? memory.get(key) ?? null;
+            } catch {
+                return memory.get(key) ?? null;
+            }
+        }
+
+        function setStored(key, value) {
+            memory.set(key, value);
+            try { sessionStorage.setItem(key, value); } catch {}
+        }
+
+        function parse(key, fallback) {
+            try { return JSON.parse(getStored(key)) ?? fallback; }
+            catch { return fallback; }
+        }
+
+        function readState() {
+            const saved = parse(`${pair}/state`, null);
+            if (saved && typeof saved === "object" && saved.draft) {
+                return {
+                    draft: normalize(saved.draft),
+                    undo: normalizeHistory(saved.undo),
+                    redo: normalizeHistory(saved.redo),
+                    revision: finite(saved.revision, 0)
+                };
+            }
+            return {
+                draft: normalize(parse(pair, initial())),
+                undo: normalizeHistory(parse(`${pair}undo`, [])),
+                redo: normalizeHistory(parse(`${pair}redo`, [])),
+                revision: 0
+            };
+        }
+
+        function snapshot() {
+            return { draft: { ...draft }, undo: [...undo], redo: [...redo], revision };
+        }
+
+        function applyState(state) {
+            draft = normalize(state.draft);
+            undo = normalizeHistory(state.undo);
+            redo = normalizeHistory(state.redo);
+            revision = finite(state.revision, 0);
+            sync();
+        }
+
+        function saveState() {
+            if (!pair) return;
+            setStored(pair, JSON.stringify(draft));
+            setStored(`${pair}undo`, JSON.stringify(undo));
+            setStored(`${pair}redo`, JSON.stringify(redo));
+            setStored(`${pair}/state`, JSON.stringify(snapshot()));
+        }
+
+        function openChannel(name) {
+            try { return new BroadcastChannel(name); }
+            catch { return null; }
+        }
+
+        function post(channel, data) {
+            try { channel?.postMessage(data); } catch {}
+        }
+
+        function checkpoint() {
+            undo.push({ ...draft });
+            undo = undo.slice(-MAX_HISTORY);
+            redo = [];
+        }
+
+        function publish() {
+            draft = normalize(draft);
+            revision = Math.max(Date.now(), revision + 1);
+            saveState();
+            post(channel, { type: "placement", ...snapshot() });
+            sync();
+        }
+
+        function history(from) {
+            if (!a.edit) return;
+            const source = from === "undo" ? undo : redo;
+            const target = from === "undo" ? redo : undo;
+            if (!source.length) return;
+            target.push({ ...draft });
+            if (target.length > MAX_HISTORY) target.shift();
+            draft = normalize(source.pop());
+            publish();
+        }
+
+        function resetGesture() {
+            const ids = [...touches.keys()];
+            touches.clear();
+            gesture = null;
+            pinch = null;
+            for (const id of ids) {
+                try {
+                    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+                } catch {}
+            }
+        }
+
+        function connect(nextPair) {
+            if (nextPair === pair) return;
+            channel?.close();
+            assets?.close();
+            channel = assets = null;
+            pair = nextPair;
+            scale = 1;
+            pending = false;
+            downloaded = null;
+            photo = art = null;
+            photoSource = artSource = "";
+            rect = null;
+            handles = [];
+            resetGesture();
+            applyState(readState());
+            channel = openChannel(pair);
+            if (channel) {
+                channel.onmessage = event => {
+                    const message = event.data;
+                    if (message?.type === "request") {
+                        if (revision > 0) post(channel, { type: "placement", ...snapshot() });
+                        return;
+                    }
+                    if (message?.type === "placement") {
+                        if (finite(message.revision, 0) > revision) {
+                            applyState(message);
+                            saveState();
+                        }
+                    } else if (message && typeof message === "object" && "x" in message) {
+                        const state = readState();
+                        applyState({ ...state, draft: message });
+                    }
+                };
+                post(channel, { type: "request" });
+            }
+        }
+
+        function connectAssets() {
+            if (assets || a.role !== "canvas") return;
+            assets = openChannel(`${pair}/art`);
+            if (assets) {
+                assets.onmessage = event => {
+                    if (typeof event.data === "string" && event.data) load("art", event.data);
+                };
+                post(assets, null);
+            }
+        }
+
+        function dimension(key) {
+            const raw = key === "x" ? a.w : a.h;
+            const image = key === "x" ? photo?.naturalWidth : photo?.naturalHeight;
+            return Math.max(0, finite(raw, finite(image, 0)));
+        }
+
+        function sync() {
+            for (const key of inputs) {
+                const input = $(key);
+                const axis = key === "x" || key === "y";
+                const dim = axis ? dimension(key) : 1;
+                input.disabled = !a.edit || (axis && !dim);
+                if (axis) {
+                    input.max = String(dim || 1);
+                    if (!(document.activeElement === input && input.dataset.changed === "1")) {
+                        input.value = String(dim ? Math.round(draft[key] * dim) : 0);
+                    }
+                } else {
+                    input.value = String(draft[key]);
+                    input.parentElement.querySelector("output").textContent = key === "angle"
+                        ? `${draft[key]}°` : `${Math.round(draft[key] * 100)}%`;
+                }
+            }
+            $("undo").disabled = !a.edit || !undo.length;
+            $("redo").disabled = !a.edit || !redo.length;
+            $("zoom").disabled = !photo?.naturalWidth;
+            queueDraw();
+        }
+
+        $("undo").onclick = () => history("undo");
+        $("redo").onclick = () => history("redo");
+        $("zoom").onclick = () => {
+            scale = scale === 1 ? 1.5 : 1;
+            queueDraw();
+        };
+
+        for (const key of inputs) {
+            const input = $(key);
+            const reset = () => { input.dataset.changed = ""; };
+            input.addEventListener("focus", reset);
+            input.addEventListener("pointerdown", reset);
+            input.addEventListener("change", () => { reset(); sync(); });
+            input.addEventListener("blur", () => { reset(); sync(); });
+            input.addEventListener("input", () => {
+                if (!a.edit || input.disabled || input.value === "") return;
+                const raw = input.valueAsNumber;
+                if (!Number.isFinite(raw)) return;
+                const axis = key === "x" || key === "y";
+                const dim = axis ? dimension(key) : 1;
+                if (!dim) return;
+                const next = normalize({ ...draft, [key]: raw / dim });
+                if (next[key] === draft[key]) return;
+                if (!input.dataset.changed) {
+                    checkpoint();
+                    input.dataset.changed = "1";
+                }
+                draft = next;
+                publish();
+            });
+        }
+
+        function load(key, source) {
+            const src = typeof source === "string" ? source : "";
+            const isPhoto = key === "photo";
+            if ((isPhoto ? photoSource : artSource) === src) return;
+            if (isPhoto) {
+                photoSource = src;
+                photo = null;
+                rect = null;
+                handles = [];
+                resetGesture();
+            } else {
+                artSource = src;
+                art = null;
+                handles = [];
+                resetGesture();
+            }
+            if (!src) {
+                sync();
+                return;
+            }
+            const image = new Image();
+            if (isPhoto) photo = image;
+            else art = image;
+            image.onload = () => {
+                if ((isPhoto ? photo : art) !== image) return;
+                if (isPhoto) $("empty").hidden = true;
+                sync();
+            };
+            image.onerror = () => {
+                if ((isPhoto ? photo : art) !== image) return;
+                if (isPhoto) {
+                    photo = null;
+                    photoSource = "";
+                    $("empty").hidden = false;
+                    $("empty").querySelector("strong").textContent = "Unable to load your photo";
+                    $("empty").querySelector("p").textContent = "Please upload the image again.";
+                } else {
+                    art = null;
+                    artSource = "";
+                }
+                sync();
+            };
+            image.src = src;
+            queueDraw();
+        }
+
+        function queueDraw() {
+            if (drawFrame) return;
+            drawFrame = requestAnimationFrame(() => {
+                drawFrame = 0;
+                draw();
+            });
+        }
+
+        function draw() {
+            rect = null;
+            handles = [];
+            if (a.role !== "canvas" || !ctx) return;
+            const W = canvas.clientWidth;
+            const H = canvas.clientHeight;
+            if (!W || !H) return;
+            const dpr = Math.min(3, window.devicePixelRatio || 1);
+            const pw = Math.round(W * dpr);
+            const ph = Math.round(H * dpr);
+            if (canvas.width !== pw) canvas.width = pw;
+            if (canvas.height !== ph) canvas.height = ph;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            if (!photo?.complete || !photo.naturalWidth) return;
+            const f = Math.min(W / photo.naturalWidth, H / photo.naturalHeight) * scale;
+            const w = photo.naturalWidth * f;
+            const h = photo.naturalHeight * f;
+            rect = { x: (W - w) / 2, y: (H - h) / 2, w, h };
+            ctx.drawImage(photo, rect.x, rect.y, w, h);
+            $("zoom").textContent = `${Number(scale.toFixed(1))}×`;
+            $("zoom").title = scale === 1 ? "Zoom in" : "Reset canvas zoom";
+            $("zoom").setAttribute("aria-label", $("zoom").title);
+            if (!a.placing || !art?.complete || !art.naturalWidth) return;
+            const s = Math.min(w, h) * draft.size / Math.max(art.naturalWidth, art.naturalHeight);
+            const aw = art.naturalWidth * s;
+            const ah = art.naturalHeight * s;
+            const cx = rect.x + w * draft.x;
+            const cy = rect.y + h * draft.y;
+            const theta = draft.angle * Math.PI / 180;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(rect.x, rect.y, w, h);
+            ctx.clip();
+            ctx.translate(cx, cy);
+            ctx.rotate(theta);
+            ctx.globalAlpha = draft.opacity;
+            ctx.globalCompositeOperation = "multiply";
+            ctx.drawImage(art, -aw / 2, -ah / 2, aw, ah);
+            ctx.restore();
+
+            if (!a.edit) return;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(theta);
+            ctx.strokeStyle = "#d9ff3f";
+            ctx.fillStyle = "#d9ff3f";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 4]);
+            ctx.strokeRect(-aw / 2, -ah / 2, aw, ah);
+            ctx.setLineDash([]);
+            handles = [[aw / 2, ah / 2, "size"], [0, -ah / 2 - 24, "angle"]]
+                .map(([x, y, mode]) => {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 6, 0, 2 * Math.PI);
+                    ctx.fill();
+                    return [cx + x * Math.cos(theta) - y * Math.sin(theta),
+                        cy + x * Math.sin(theta) + y * Math.cos(theta), mode];
+                });
+            ctx.restore();
+        }
+
+        function point(event) {
+            const bounds = canvas.getBoundingClientRect();
+            return [event.clientX - bounds.left, event.clientY - bounds.top];
+        }
+
+        canvas.addEventListener("pointerdown", event => {
+            if (!rect || !a.edit || (event.pointerType === "mouse" && event.button !== 0)) return;
+            if (touches.size >= 2) return;
+            const p = point(event);
+            touches.set(event.pointerId, p);
+            try { canvas.setPointerCapture(event.pointerId); } catch {}
+            if (touches.size === 2) {
+                pinch = { distance: Math.max(1, distance(...touches.values())), scale };
+                gesture = null;
+                return;
+            }
+            if (!a.placing || !art?.naturalWidth) return;
+            const mode = handles.find(handle => distance(handle, p) <= 22)?.[2] || "move";
+            gesture = { id: event.pointerId, p, mode, start: { ...draft }, changed: false };
+        });
+
+        canvas.addEventListener("pointermove", event => {
+            if (!a.edit || !rect || !touches.has(event.pointerId)) return;
+            const p = point(event);
+            touches.set(event.pointerId, p);
+            if (touches.size === 2 && pinch) {
+                scale = clamp(pinch.scale * distance(...touches.values()) / pinch.distance, 1, 3);
+                queueDraw();
+                return;
+            }
+            if (!gesture || gesture.id !== event.pointerId) return;
+            const { start, mode } = gesture;
+            const center = [rect.x + rect.w * start.x, rect.y + rect.h * start.y];
+            const next = { ...start };
+            if (mode === "move") {
+                next.x = start.x + (p[0] - gesture.p[0]) / rect.w;
+                next.y = start.y + (p[1] - gesture.p[1]) / rect.h;
+            } else if (mode === "size") {
+                next.size = start.size * distance(p, center) / Math.max(1, distance(gesture.p, center));
+            } else if (mode === "angle") {
+                const angle = (Math.atan2(p[1] - center[1], p[0] - center[0]) -
+                    Math.atan2(gesture.p[1] - center[1], gesture.p[0] - center[0])) * 180 / Math.PI;
+                next.angle = Math.round(((start.angle + angle + 180) % 360 + 360) % 360 - 180);
+            }
+            const updated = normalize(next);
+            if (inputs.every(key => updated[key] === draft[key])) return;
+            if (!gesture.changed) {
+                checkpoint();
+                gesture.changed = true;
+            }
+            draft = updated;
+            publish();
+        });
+
+        function endPointer(event) {
+            if (!touches.has(event.pointerId)) return;
+            touches.delete(event.pointerId);
+            if (gesture?.id === event.pointerId) gesture = null;
+            if (touches.size < 2) pinch = null;
+        }
+
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+            canvas.addEventListener(type, endPointer);
+        }
+
+        canvas.addEventListener("keydown", event => {
+            if (!a.edit || !a.placing || !photo?.naturalWidth || !art?.naturalWidth) return;
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+                event.preventDefault();
+                history(event.shiftKey ? "redo" : "undo");
+                return;
+            }
+            const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+            const delta = directions[event.key];
+            if (!delta) return;
+            event.preventDefault();
+            const step = event.shiftKey ? 10 : 1;
+            const next = normalize({ ...draft,
+                x: draft.x + delta[0] * step / Math.max(1, dimension("x")),
+                y: draft.y + delta[1] * step / Math.max(1, dimension("y"))
+            });
+            if (next.x === draft.x && next.y === draft.y) return;
+            checkpoint();
+            draft = next;
+            publish();
+        });
+
+        function queueHeight() {
+            if (heightFrame) return;
+            heightFrame = requestAnimationFrame(() => {
+                heightFrame = 0;
+                const height = Math.max(1, Math.ceil(document.body.getBoundingClientRect().height));
+                if (height !== lastHeight) {
+                    lastHeight = height;
+                    send("streamlit:setFrameHeight", { height });
+                }
+            });
+        }
+
+        function finishIntro() {
+            if (introFinished) return;
+            introFinished = true;
+            clearTimeout(introTimer);
+            video.pause();
+            setStored("imprint-intro", "seen");
+            emit("opened");
+        }
+
+        function startIntro() {
+            if (introStarted || introFinished) return;
+            introStarted = true;
+            if (getStored("imprint-intro") === "seen" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                finishIntro();
+                return;
+            }
+            $("splash").hidden = false;
+            video.src = typeof a.intro_src === "string" ? a.intro_src : "/app/static/ink-preloader.webm";
+            video.onended = video.onerror = finishIntro;
+            $("skip").onclick = finishIntro;
+            introTimer = setTimeout(finishIntro, 4800);
+            try { video.play()?.catch(finishIntro); } catch { finishIntro(); }
+        }
+
+        function mediaQuery() {
+            try { return window.top.matchMedia("(max-width: 767px)"); }
+            catch { return window.matchMedia("(max-width: 767px)"); }
+        }
+
+        const phone = mediaQuery();
+        const adaptControls = () => {
+            if (a.role === "controls") {
+                $("controls").open = !phone.matches;
+                queueHeight();
+            }
+        };
+        if (phone.addEventListener) phone.addEventListener("change", adaptControls);
+        else phone.addListener?.(adaptControls);
+        $("controls").addEventListener("toggle", queueHeight);
+
+        function updateAction(old) {
+            const button = $("action");
+            if (old.phase !== a.phase || old.pair !== a.pair || old.step !== a.step ||
+                old.download_id !== a.download_id || old.enabled !== a.enabled) pending = false;
+            button.disabled = !a.enabled || a.phase === "running" || pending;
+            button.textContent = a.phase === "running" ? "Generating…"
+                : a.step === "result" ? "Download PNG" : "Generate preview";
+            const id = a.download_id ?? a.link;
+            if (a.link && id !== downloaded) {
+                downloaded = id;
+                const link = document.createElement("a");
+                link.href = a.link;
+                link.download = `imprint-${String(a.choice ?? "preview").replace(/[^a-zA-Z0-9_-]/g, "-")}.png`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            }
+        }
+
+        $("action").onclick = () => {
+            if (pending || !a.enabled || a.phase === "running") return;
+            const state = readState();
+            if (state.revision > revision) applyState(state);
+            pending = true;
+            $("action").disabled = true;
+            emit(a.step === "result" ? "download" : "generate", { placement: { ...draft } });
+        };
+
+        window.addEventListener("message", event => {
+            if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
+            if (!event.data.args || typeof event.data.args !== "object") return;
+            const old = a;
+            a = { ...event.data.args };
+            if (event.data.disabled) {
+                a.edit = false;
+                a.enabled = false;
+            }
+            const role = a.role;
+            $("surface").hidden = role !== "canvas";
+            $("controls").hidden = role !== "controls";
+            $("action").hidden = role !== "action";
+            if (role !== "intro") {
+                $("splash").hidden = true;
+                clearTimeout(introTimer);
+                video.pause();
+                video.onended = video.onerror = null;
+            }
+            if (role === "intro") {
+                const h = finite(a.intro_height ?? a.height, 0);
+                $("splash").style.setProperty("--intro-height", h > 0 ? `${Math.max(310, h)}px` : "");
+                startIntro();
+                queueHeight();
+                return;
+            }
+            const key = `imprint/${a.session ?? "default"}/${a.pair ?? "default"}`;
+            connect(key);
+            if (role === "canvas") {
+                connectAssets();
+                const h = finite(a.canvas_height ?? a.height, 0);
+                $("surface").style.setProperty("--canvas-height", h > 0 ? `${Math.max(310, h)}px` : "");
+                $("empty").hidden = Boolean(a.photo);
+                $("empty").querySelector("strong").textContent = "Your photo appears here";
+                $("empty").querySelector("p").textContent = "Add a body photo in Your Images.";
+                $("tools").hidden = !a.edit;
+                if (!a.edit) resetGesture();
+                load("photo", a.photo);
+                if (typeof a.art === "string" && a.art) load("art", a.art);
+                else if (old.art && Object.hasOwn(a, "art")) load("art", "");
+            } else {
+                assets?.close();
+                assets = null;
+            }
+            if (role === "controls" && old.role !== "controls") adaptControls();
+            if (role === "action") updateAction(old);
+            sync();
+            queueHeight();
+        });
+
+        window.addEventListener("storage", event => {
+            if (!pair || event.key !== `${pair}/state` || !event.newValue) return;
+            const state = readState();
+            if (state.revision > revision) applyState(state);
+        });
+
+        if (typeof ResizeObserver !== "undefined") {
+            const observer = new ResizeObserver(() => { queueDraw(); queueHeight(); });
+            observer.observe(document.body);
+            observer.observe($("surface"));
+        }
+        window.addEventListener("resize", () => { queueDraw(); queueHeight(); });
+        send("streamlit:componentReady", { apiVersion: 1 });
+        queueHeight();
+    </script>
+</body>
+</html>

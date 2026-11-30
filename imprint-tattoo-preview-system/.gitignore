@@ -1,0 +1,9 @@
+.venv/
+.bootstrap/
+__pycache__/
+.pytest_cache/
+*.pyc
+weights/*
+original/*.ipynb
+!original/phase2_definitions.ipynb
+.streamlit/secrets.toml

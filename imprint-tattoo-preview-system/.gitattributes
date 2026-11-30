@@ -1,0 +1,4 @@
+original/*.ipynb -text
+models/unet.py -text
+models/cyclegan.py text eol=lf
+models/phase2_tps.py text eol=lf

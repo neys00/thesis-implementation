@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --accent: #dcff36;
+            --text: #151515;
+            --surface: #242424;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            color: var(--text);
+            font: 12px/1.45 Consolas, monospace;
+        }
+
+        body.dark {
+            --text: #f3f1e8;
+        }
+
+        main {
+            width: 100%;
+        }
+
+        .stage {
+            --split: 50%;
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            isolation: isolate;
+            border-radius: 14px;
+            background: var(--surface);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .stage img {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center;
+            pointer-events: none;
+            -webkit-user-drag: none;
+        }
+
+        .stage img:not([src]) {
+            visibility: hidden;
+        }
+
+        #second {
+            z-index: 1;
+        }
+
+        #first {
+            z-index: 2;
+            clip-path: inset(0 calc(100% - var(--split)) 0 0);
+        }
+
+        .divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: var(--split);
+            width: 2px;
+            z-index: 3;
+            background: var(--accent);
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        .handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border: 1px solid #151515;
+            border-radius: 50%;
+            color: #151515;
+            background: var(--accent);
+            box-shadow: 0 2px 12px #00000040;
+        }
+
+        .handle svg {
+            width: 19px;
+            height: 19px;
+        }
+
+        #comparison {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            background: transparent;
+            opacity: 0;
+            cursor: ew-resize;
+            touch-action: pan-y;
+        }
+
+        #comparison::-webkit-slider-thumb {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 1px;
+            height: 44px;
+            background: transparent;
+            border: none;
+        }
+
+        #comparison::-moz-range-thumb {
+            width: 1px;
+            height: 44px;
+            background: transparent;
+            border: none;
+        }
+
+        .stage:focus-within {
+            outline: 2px solid var(--accent);
+            outline-offset: -3px;
+        }
+
+        .stage.disabled {
+            opacity: 0.65;
+        }
+
+        #comparison:disabled {
+            cursor: not-allowed;
+        }
+
+        .labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-top: 10px;
+            font-size: 11px;
+        }
+
+        .labels span {
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        #right {
+            text-align: right;
+        }
+
+        @media (max-width: 480px) {
+            .stage {
+                border-radius: 10px;
+            }
+
+            .handle {
+                width: 30px;
+                height: 30px;
+            }
+
+            .labels {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main id="main">
+        <div class="stage" id="stage">
+            <img id="second" alt="" draggable="false">
+            <img id="first" alt="" draggable="false">
+
+            <div class="divider" aria-hidden="true">
+                <div class="handle">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M3 12h18"/>
+                        <path d="m8 7-5 5 5 5"/>
+                        <path d="m16 7 5 5-5 5"/>
+                    </svg>
+                </div>
+            </div>
+
+            <input
+                id="comparison"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="50"
+                aria-label="Image comparison slider"
+            >
+        </div>
+
+        <div class="labels">
+            <span id="left">Before</span>
+            <span id="right">After</span>
+        </div>
+    </main>
+
+    <script>
+        "use strict";
+
+        const el = id => document.getElementById(id);
+        const stage = el("stage");
+        const slider = el("comparison");
+        const main = el("main");
+
+        let storageKey = null;
+        let lastHeight = -1;
+
+        function send(type, fields = {}) {
+            window.parent.postMessage(
+                {
+                    isStreamlitMessage: true,
+                    type: `streamlit:${type}`,
+                    ...fields
+                },
+                "*"
+            );
+        }
+
+        function readStorage(key) {
+            if (!key) return null;
+
+            try {
+                return sessionStorage.getItem(key);
+            } catch {
+                return null;
+            }
+        }
+
+        function writeStorage(key, value) {
+            if (!key) return;
+
+            try {
+                sessionStorage.setItem(key, value);
+            } catch {
+                // Storage may be restricted in the iframe.
+            }
+        }
+
+        function updateSlider(persist = true) {
+            const value = Math.max(
+                0,
+                Math.min(100, Number(slider.value) || 0)
+            );
+
+            slider.value = String(value);
+            stage.style.setProperty("--split", `${value}%`);
+
+            slider.setAttribute(
+                "aria-valuetext",
+                `${value}% ${el("left").textContent}, ` +
+                `${100 - value}% ${el("right").textContent}`
+            );
+
+            if (persist) {
+                writeStorage(storageKey, String(value));
+            }
+        }
+
+        slider.addEventListener("input", () => {
+            updateSlider();
+        });
+
+        function setImage(id, source, label) {
+            const image = el(id);
+
+            image.alt = label || "";
+
+            if (typeof source !== "string" || !source.trim()) {
+                image.removeAttribute("src");
+                return;
+            }
+
+            if (image.getAttribute("src") !== source) {
+                image.src = source;
+            }
+        }
+
+        function updateFrameHeight() {
+            const height = Math.ceil(
+                main.getBoundingClientRect().height
+            ) + 2;
+
+            if (height !== lastHeight) {
+                lastHeight = height;
+                send("setFrameHeight", { height });
+            }
+        }
+
+        window.addEventListener("message", event => {
+            if (
+                event.source !== window.parent ||
+                !event.data ||
+                event.data.type !== "streamlit:render"
+            ) {
+                return;
+            }
+
+            const data = event.data;
+            const args = data.args || {};
+
+            const nextKey =
+                args.storage !== undefined &&
+                args.storage !== null
+                    ? `imprint-divider/${args.storage}`
+                    : null;
+
+            if (nextKey !== storageKey) {
+                storageKey = nextKey;
+                slider.value = readStorage(storageKey) ?? "50";
+            }
+
+            const isDark =
+                typeof args.dark === "boolean"
+                    ? args.dark
+                    : data.theme?.base === "dark";
+
+            document.body.classList.toggle("dark", isDark);
+
+            const leftLabel = args.left || "Before";
+            const rightLabel = args.right || "After";
+
+            el("left").textContent = leftLabel;
+            el("right").textContent = rightLabel;
+
+            setImage("first", args.first, leftLabel);
+            setImage("second", args.second, rightLabel);
+
+            slider.disabled = Boolean(data.disabled);
+            stage.classList.toggle("disabled", slider.disabled);
+
+            updateSlider(false);
+            requestAnimationFrame(updateFrameHeight);
+        });
+
+        if (typeof ResizeObserver !== "undefined") {
+            const observer = new ResizeObserver(() => {
+                requestAnimationFrame(updateFrameHeight);
+            });
+
+            observer.observe(main);
+        }
+
+        window.addEventListener("resize", updateFrameHeight);
+
+        send("componentReady", { apiVersion: 1 });
+        updateSlider(false);
+        requestAnimationFrame(updateFrameHeight);
+    </script>
+</body>
+</html>

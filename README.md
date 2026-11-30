@@ -1,5 +1,8 @@
 # A Hybrid Tattoo Preview System Based on 2D Warping, cGAN Translation, and Perceptual Similarity Metrics
 
+[Open the IMPRINT Studio implementation and Windows setup guide](imprint-tattoo-preview-system/README.md)
+
+
 ## Overview
 
 This repository contains the implementation of a hybrid tattoo preview system that integrates U-Net segmentation, Thin-Plate Spline (TPS)-based 2D warping, and Pix2Pix conditional GAN (cGAN) translation to generate anatomically aligned and photorealistic tattoo simulations.
