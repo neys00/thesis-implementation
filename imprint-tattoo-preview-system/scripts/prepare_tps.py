@@ -26,7 +26,7 @@ NAMES = {
     ),
 }
 MODULE = ROOT / "models/phase2_tps.py"
-MANIFEST = ROOT / "reports/tps_source.json"
+MANIFEST = ROOT / "original/tps_source.json"
 
 
 def digest(data):

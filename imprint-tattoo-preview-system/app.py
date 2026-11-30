@@ -11,7 +11,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 from ui.styles import theme_css
-from ui.studio import heading, footer
+from ui.studio import heading, footer, WORDMARK
 from ui.studio_media import live, uri
 
 s = st.session_state
@@ -29,7 +29,7 @@ for key, value in dict(
 st.html(theme_css(s.dark_mode))
 if not s.get("opened"):
     with st.container(key="intro"):
-        if live(role="intro", replay=s.get("replay_intro", False), key="intro-video", default=None):
+        if live(role="intro", wordmark=WORDMARK, replay=s.get("replay_intro", False), key="ink-intro", default=None):
             s.pop("replay_intro", None)
             s.opened = True
             st.rerun()
@@ -64,36 +64,51 @@ def activity():
         st.rerun()
 
 
+@st.dialog("Extracting tattoo design", dismissible=False)
+def extraction_popup(future):
+    st.html('<div class="extraction-status" role="status"><i aria-hidden="true"></i>'
+            'Preparing your artwork for placement.</div>')
+
+    @st.fragment(run_every=0.4)
+    def watch():
+        if s.get("extract") is future and future.done():
+            st.rerun()
+
+    watch()
+
+
 def workspace():
     body, design = s.body, s.design
     pair = "/".join(i["hash"] if i else "-" for i in (body, design))
     job = s.get("job")
     output = s.get("rendered")
     confirmed = s.get("confirmed_placement")
+    pending_art = bool(design and not s.extract.done())
+    extracted = bool(design and not pending_art and not s.extract.exception())
+    can_place = bool(body and s.part and extracted and s.step == "place")
     with st.container(key="studio_grid"):
         with st.container(key="images_panel"):
             st.header("Your images")
             picker("body")
             picker("design")
+        if pending_art and body and s.part:
+            extraction_popup(s.extract)
         common = dict(
             session=s.session,
             pair=pair,
-            placing=bool(body and design and s.step == "place"),
-            edit=bool(body and design and s.step == "place" and not job and not confirmed),
+            placing=can_place,
+            edit=bool(can_place and not job and not confirmed),
             w=body["photo"].oriented_size[0] if body else 0,
             h=body["photo"].oriented_size[1] if body else 0,
         )
         with st.container(key="canvas_panel"):
-            stage = "Preview ready" if output else "Generating" if job else "Placement confirmed" if confirmed else "Ready" if body and design else "Awaiting tattoo" if body else "Empty"
+            stage = "Preview ready" if output else "Generating" if job else "Placement confirmed" if confirmed else "Extracting" if pending_art else "Replace design" if design and not extracted else "Choose body part" if body and not s.part else "Ready" if can_place else "Awaiting tattoo" if body else "Empty"
             if confirmed and not output and not job:
                 st.html('<div class="confirmed-heading"><h2>Placement studio</h2><span role="status">✓ Placement confirmed</span></div>')
             else:
                 st.html(f'<div class="studio-stage studio-heading"><h2>Placement studio</h2><strong role="status">{stage}</strong></div>')
             raw = uri(body["photo"].rgb) if body else ""
-            pending_art = bool(design and not s.extract.done())
-            art = uri(design["photo"].rgb) if design else ""
-            if design and not pending_art and not s.extract.exception():
-                art = uri(cropped_art(s.extract.result()))
+            art = uri(cropped_art(s.extract.result())) if extracted and s.part else ""
             if output:
                 raw = uri(output[0].get("Refined", output[0]["TPS"]))
             elif confirmed:
@@ -111,34 +126,9 @@ def workspace():
             else:
                 if body:
                     st.html(f'<div class="surface-foot"><span>{filename}</span></div>')
-            if pending_art:
-                import json
-
-                target = st.empty()
-                delivered = [False]
-
-                @st.fragment(run_every=0.5)
-                def finish_art():
-                    if delivered[0] or not s.extract.done():
-                        return
-                    delivered[0] = True
-                    if s.extract.exception():
-                        target.caption(str(s.extract.exception()))
-                    else:
-                        address = json.dumps(
-                            "imprint/" + s.session + "/" + pair + "/art"
-                        )
-                        content = json.dumps(uri(cropped_art(s.extract.result())))
-                        with target.container():
-                            st.components.v1.html(
-                                f"<script>const c=new BroadcastChannel({address});const push=()=>c.postMessage({content});c.onmessage=e=>{{if(e.data===null)push()}};push()</script>",
-                                height=0,
-                            )
-
-                finish_art()
             with st.container(key="adjust_slot"):
                 live(role="controls", confirmed=bool(confirmed), **common, key="sliders", default=None)
-            if body and design and s.step == "place" and not job and not confirmed:
+            if can_place and not job and not confirmed:
                 if (decision and decision.get("action") == "confirm" and decision.get("pair") == pair
                         and decision["id"] != s.get("last_confirmation") and s.part):
                     s.last_confirmation = decision["id"]
@@ -158,9 +148,14 @@ def workspace():
                 if confirmed and not revision() and not output:
                     study_generator = st.checkbox("Use study CycleGAN (7,000-step checkpoint)", value=True, key="use_study_generator",
                         help="The replacement TPS-to-real weights are unavailable. The installed study generator is selected. Clear this option for TPS only.")
+                mode = st.radio(
+                    "Comparison", ["Side by side", "Slider"], horizontal=True,
+                    key="comparison_mode", label_visibility="collapsed", width="stretch",
+                    disabled=not (confirmed or output),
+                )
                 if not output:
                     hint = "Awaiting images" if not body or not design else "Generating…" if job else "Awaiting preview"
-                    st.html('<div class="compare-idle"><b>Side by side</b><span>Slider</span></div><div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
+                    st.html('<div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
                 activity()
                 if s.get("issue"):
                     st.error(s.issue)
@@ -186,15 +181,6 @@ def workspace():
                         key="comparison_reference",
                         index=1 if choice == "Refined" and len(names) > 2 else 0,
                         format_func=labels.get,
-                    )
-                    mode = (
-                        st.segmented_control(
-                            "Comparison",
-                            ["Side by side", "Slider"],
-                            default="Side by side",
-                            label_visibility="collapsed",
-                        )
-                        or "Side by side"
                     )
                     if mode == "Slider":
                         comparison_slider(
@@ -287,7 +273,7 @@ def workspace():
                         st.rerun()
             if not output:
                 if not job and not s.get("issue"):
-                    st.caption("Add both images to continue." if not body else "Add a tattoo design to continue." if not design else "Confirm the body part." if not s.part else "Ready to generate." if confirmed else "Confirm the tattoo placement in the studio.")
+                    st.caption("Add both images to continue." if not body else "Add a tattoo design to continue." if not design else "Choose a body part." if not s.part else "Ready to generate." if confirmed else "Confirm the tattoo placement in the studio.")
                 st.html('<fieldset class="download-idle" disabled><legend>Download <i class="panel-icon lock-icon" aria-hidden="true"></i></legend><label><input type="radio" checked disabled> Composite</label><label><input type="radio" disabled> Refined</label><div><button disabled><i class="panel-icon download-icon" aria-hidden="true"></i> Download</button><span>PNG <i class="panel-icon chevron-icon" aria-hidden="true"></i></span></div></fieldset>')
 
 

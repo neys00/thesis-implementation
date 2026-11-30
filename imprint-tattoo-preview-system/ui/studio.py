@@ -19,20 +19,26 @@ def heading():
             '<nav class="top-links" aria-label="Main navigation"><a href="#studio" aria-label="Studio">Studio</a><a href="#research" aria-label="Research">Research</a><a href="#about" aria-label="About">About</a></nav>'
         )
         with st.container(key="nav_actions", horizontal=True):
+            action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
             with st.container(key="mobile_menu"):
                 with st.popover("Menu"):
                     st.html('<nav aria-label="Studio sections"><a href="#studio">Studio</a> · <a href="#research">Research</a> · <a href="#about">About</a></nav>')
-            action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
+                    st.button(action, key="mobile_theme", on_click=switch_theme)
             st.button(action, key="theme_button", help=action, on_click=switch_theme)
             with st.popover("Help"):
-                if st.button("Replay introduction"):
+                if st.button("Replay introduction", key="guide_replay", help="Replay introduction"):
                     st.session_state.opened = False
                     st.session_state.replay_intro = True
                     st.rerun()
-                st.markdown("**How IMPRINT works**")
-                st.markdown(
-                    "1. **Upload a body photo and tattoo design.** Use a still PNG, JPEG or WebP.\n2. **Confirm the body part.** Choose Arm, Leg or Back in the photo card.\n3. **Adjust the tattoo.** Drag to move, pull a corner to resize, or use Adjust under the canvas. Choose **Confirm placement**, then **Generate preview**.\n4. **Compare results.** Switch between side-by-side and slider views.\n5. **Download.** Download the chosen full-size photograph."
-                )
+                st.html("""<section class="pipeline-guide" aria-labelledby="guide-title">
+                  <header><h2 id="guide-title">How IMPRINT. works</h2><p>Pipeline guide</p></header>
+                  <ol>
+                    <li><strong>Upload a body part photo</strong><span>Choose arm, leg or back.</span></li>
+                    <li><strong>Upload a tattoo design</strong><span>Artwork is extracted automatically.</span></li>
+                    <li><strong>Generate preview</strong><span>Confirm placement for the TPS composite, then generate the CycleGAN preview.</span></li>
+                    <li><strong>Inspect &amp; adjust</strong><span>Compare both previews or edit size, rotation, placement and opacity.</span></li>
+                    <li><strong>Download</strong><span>Save your preferred preview.</span></li>
+                  </ol></section>""")
     theme = "dark" if st.session_state.dark_mode else "light"
     st.html(f"""<header id="studio" class="masthead theme-{theme}">
       <h1><img src="data:image/svg+xml;base64,{WORDMARK}" alt="IMPRINT."></h1>

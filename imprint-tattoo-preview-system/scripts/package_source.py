@@ -21,9 +21,11 @@ def package():
             ".gitattributes",
             ".streamlit/config.toml",
             "original/phase2_definitions.ipynb",
+            "original/tps_source.json",
+            "original/implementation_provenance.md",
             "ui/live_studio/index.html",
+            "ui/live_studio/intro-emblem.svg",
             "static/studio.css",
-            "static/ink-preloader.webm",
             "ui/samples/body.png",
             "ui/samples/design.png",
             "ui/comparison_editor/index.html",
@@ -32,18 +34,11 @@ def package():
             "static/imprint-mark.png",
             "static/wordmark.svg",
             "static/imprint.css",
-            "reports/studio-preview.png",
-            "reports/studio-dark.png",
-            "reports/studio-results.png",
         )
     ]
-    files.extend(sorted((ROOT / "design").glob("*.svg")))
     files.extend(sorted((ROOT / "static/panel-icons").glob("*.png")))
-    files.extend(ROOT / "reports" / name for name in ("studio-390.png", "studio-768.png", "studio-1440.png", "studio-comparison.png"))
     for directory in ("models", "pipeline", "scripts", "tests", "ui"):
         files.extend(sorted((ROOT / directory).glob("*.py")))
-    files.extend(sorted((ROOT / "reports").glob("*.json")))
-    files.extend(sorted((ROOT / "reports").glob("*.md")))
     with ZipFile(dest, "w", compression=ZIP_DEFLATED) as z:
         z.writestr(ROOT.name + "/weights/", "")
         for p in files:

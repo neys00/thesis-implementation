@@ -16,7 +16,7 @@ from pipeline import body_detection as anatomy
 from pipeline.cyclegan_inference import frame, normalize, denormalize, translate
 from pipeline.preprocessing import decode, body_canvas, bbox
 from pipeline.settings import Adjustments, implementation_id
-from pipeline.tattoo_extraction import extract
+from pipeline.tattoo_extraction import Extraction, extract
 from pipeline.tps_warping import warp, composite
 
 
@@ -76,8 +76,12 @@ def prepare(key, svg, _data):
     return decode(_data)
 
 
-@st.cache_data(show_spinner=False, max_entries=16)
 def artwork(key, _photo):
+    return Extraction(**_artwork_data(key, _photo))
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _artwork_data(key, _photo):
     rgb = _photo.rgb
     edges = np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]))
     if (
@@ -88,15 +92,13 @@ def artwork(key, _photo):
     ):
         # Fine graphite lines can disappear in a learned foreground silhouette.
         mask = (cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) < 236).astype(np.uint8) * 255
-        return extract(
-            _photo,
-            "Plain background",
-            0.5,
-            identity("unet"),
-            implementation_id(),
-            route=("Plain background", mask),
-        )
-    return extract(_photo, "Automatic", 0.5, identity("unet"), implementation_id())
+        route = ("Plain background", mask)
+    else:
+        route = None
+    ink = extract(_photo, "Automatic", 0.5, identity("unet"), implementation_id(), route=route)
+    # Keep application class identities out of the pickle cache across Studio reloads.
+    return dict(artwork=ink.artwork, mask=ink.mask, method=ink.method,
+                device=ink.device, warning=ink.warning)
 
 
 @st.cache_data(show_spinner=False, max_entries=16)

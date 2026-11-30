@@ -123,8 +123,11 @@
             overflow: hidden;
         }
         #splash { height:100dvh; }
-        video { width:min(82vw,1280px); max-height:86dvh; object-fit:contain; }
-        @media(max-width:767px){video{width:70vw;max-height:64dvh}}
+        #ink-sequence{display:block;width:100%;height:100%;max-height:100dvh}
+        #intro-brand,#intro-wordmark{filter:invert(1)}
+        #splash #skip{opacity:0}
+        #splash:hover #skip,#splash #skip:focus-visible{opacity:1}
+
         #surface {height:100dvh;background:#171717;border-radius:14px}
         #viewport::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:3px solid #d9ff3f;mask:linear-gradient(black,black) top left/42px 42px,linear-gradient(black,black) top right/42px 42px,linear-gradient(black,black) bottom left/42px 42px,linear-gradient(black,black) bottom right/42px 42px;mask-repeat:no-repeat}
         #viewport:has(#empty:not([hidden]))::before{content:"";position:absolute;inset:14% 22%;pointer-events:none;background:linear-gradient(#777,#777) left 5px top/1px 11px,linear-gradient(#777,#777) left top 5px/11px 1px,linear-gradient(#777,#777) right 5px top/1px 11px,linear-gradient(#777,#777) right top 5px/11px 1px,linear-gradient(#777,#777) left 5px bottom/1px 11px,linear-gradient(#777,#777) left bottom 5px/11px 1px,linear-gradient(#777,#777) right 5px bottom/1px 11px,linear-gradient(#777,#777) right bottom 5px/11px 1px;background-repeat:no-repeat}
@@ -135,7 +138,7 @@
         details {border-radius:28px;padding:20px 24px;background:#0c0c0d}
         details:has(input:disabled){background:#646360}
         summary,#action,#browse {font-family:monospace;text-transform:uppercase;letter-spacing:.09em}
-        #skip { position: absolute; bottom: 8%; right: 8%; }
+        #skip { position: absolute; bottom: max(24px,5%); right: max(24px,5%); z-index:2 }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; }
         }
@@ -175,7 +178,8 @@
         #reset:disabled::before,#action:disabled::before{content:"";display:inline-block;width:10px;height:12px;background:currentColor;mask:url('/app/static/panel-icons/lock.png') center/contain no-repeat}
         #action:disabled::before{margin-right:8px}
         #action:disabled{background:#edfaa7;color:#6d705a;opacity:1;border-color:transparent}
-        #controls:has(#reset:disabled){padding:12px clamp(12px,3.4vw,18px);border-radius:20px}
+        #controls:has(#reset:disabled){padding:16px clamp(16px,4vw,28px);border-radius:20px}
+        #controls[open]:has(#reset:disabled){padding-block:24px 28px}
         #controls:has(#reset:disabled)>label{margin-top:12px}
         #controls:has(#reset:disabled) #axes{margin-top:12px}
         #controls:has(#reset:disabled) #reset{margin-top:14px}
@@ -203,7 +207,30 @@
 </head>
 <body>
     <div id="splash" hidden>
-        <video muted playsinline preload="auto"></video>
+        <svg id="ink-sequence" hidden viewBox="0 0 960 640" role="img" aria-label="IMPRINT. Your next mark starts here.">
+            <g id="ink-content" fill="#eeebe4">
+                <g font-family="monospace" font-size="7" letter-spacing="1">
+                    <image id="intro-brand" x="32" y="28" width="51" height="12"/>
+                    <text x="100" y="39" fill="#d9ff3f">[ STUDIO ]</text>
+                    <text x="928" y="39" text-anchor="end" fill="#aaa69d">TATTOO PREVIEW SYSTEM</text>
+                    <path d="M32 64H928" stroke="#292929"/>
+                </g>
+                <image id="intro-symbol" x="343.33" y="116.67" width="276.67" height="263.33"/>
+                <image id="intro-wordmark" x="396" y="401" width="170" height="38"/>
+                <text x="480" y="475" text-anchor="middle" font-family="Afacad,sans-serif" font-size="13" fill="#a4a098">Your next mark starts here.</text>
+                <g font-family="monospace" font-size="6" letter-spacing=".65">
+                    <text x="373" y="539" fill="#aaa69d">PREPARING THE STUDIO</text>
+                    <text id="ink-percent" x="587" y="539" text-anchor="end" fill="#d9ff3f">0%</text>
+                    <path d="M373 554.5H587" stroke="#343431"/>
+                    <rect id="ink-progress" x="373" y="554" height="1" width="0" fill="#d9ff3f"/>
+                    <text x="21" y="628">◉　IMPRINT. TATTOO PREVIEW SYSTEM</text>
+                    <path d="M231 625H432M555 625H760" stroke="#484848"/>
+                    <text x="440" y="628">◆</text><text x="545" y="628">◆</text>
+                    <text x="495" y="630" text-anchor="middle" font-size="17" fill="#d9ff3f">∗</text>
+                    <text x="938" y="628" text-anchor="end">[ WARP / BLEND / CYCLEGAN ]</text>
+                </g>
+            </g>
+        </svg>
         <button id="skip" type="button">Skip intro</button>
     </div>
 
@@ -255,7 +282,6 @@
         const $ = id => document.getElementById(id);
         const canvas = document.querySelector("canvas");
         const ctx = canvas.getContext("2d");
-        const video = document.querySelector("video");
         const inputs = ["size", "angle", "opacity", "x", "y"];
         const touches = new Map();
         const memory = new Map();
@@ -769,31 +795,41 @@
             if (introFinished) return;
             introFinished = true;
             clearTimeout(introTimer);
-            video.pause();
             parent.document.documentElement.classList.remove("imprint-introducing");
             emit("opened");
         }
 
-        async function startIntro() {
+        function startIntro() {
             if (introStarted || introFinished) return;
             introStarted = true;
-            if (!a.replay && (getStored("imprint.introduced") || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+            const seenKey = "imprint.intro.ink.completed";
+            if (!a.replay && (getStored(seenKey) || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
                 finishIntro();
                 return;
             }
             $("splash").hidden = false;
             parent.document.documentElement.classList.add("imprint-introducing");
-            video.onplaying = () => {setStored("imprint.introduced", "1");clearTimeout(introTimer);};
-            video.onended = video.onerror = finishIntro;
-            $("skip").onclick = finishIntro;
-            introTimer = setTimeout(finishIntro, 12000);
-            try {
-                const response = await fetch("/app/static/ink-preloader.webm");
-                if (!response.ok) throw Error("Video unavailable");
+            const complete = () => {setStored(seenKey, "1");finishIntro();};
+            $("skip").onclick = complete;
+            const mark = "data:image/svg+xml;base64," + a.wordmark;
+            $("intro-wordmark").setAttribute("href", mark);
+            $("intro-brand").setAttribute("href", mark);
+            $("intro-symbol").setAttribute("href","intro-emblem.svg");
+            $("ink-sequence").removeAttribute("hidden");
+            const start = performance.now();
+            function animate(now) {
                 if (introFinished) return;
-                video.src = URL.createObjectURL(new Blob([await response.arrayBuffer()], {type:"video/webm"}));
-                if (!introFinished) await video.play();
-            } catch { finishIntro(); }
+                const frame = (now - start) * .03;
+                const progress = Math.min(1, frame <= 33 ? frame * .0206 : .68 + (frame-33)*.32/21);
+                $("ink-progress").setAttribute("width", 214*progress);
+                $("ink-percent").textContent = Math.round(100*progress) + "%";
+                $("ink-content").style.opacity = 1 - Math.min(1, Math.max(0,(frame-59)/9));
+                const fade = Math.min(1,Math.max(0,(frame-65)/10));
+                $("splash").style.backgroundColor = `rgb(${11+227*fade},${11+224*fade},${11+217*fade})`;
+                if (frame >= 76) complete(); else requestAnimationFrame(animate);
+            }
+            requestAnimationFrame(animate);
+            introTimer = setTimeout(complete, 3000);
         }
 
         function mediaQuery() {
@@ -856,8 +892,6 @@
             if (role !== "intro") {
                 $("splash").hidden = true;
                 clearTimeout(introTimer);
-                video.pause();
-                video.onended = video.onerror = null;
             }
             if (role === "intro") {
                 const h = finite(a.intro_height ?? a.height, 0);

@@ -12,13 +12,8 @@ with sync_playwright() as p:
         viewport={"width": 1440, "height": 1000}, accept_downloads=True
     )
     page.set_default_timeout(30000)
-    for file in (ROOT / "design").glob("*.svg"):
-        page.goto(file.as_uri())
-        page.locator("svg").screenshot(
-            path=str(ROOT / ".bootstrap" / (file.stem + ".png"))
-        )
     page.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8501")
-    intro = page.frame_locator(".st-key-intro iframe").locator("video")
+    intro = page.frame_locator(".st-key-intro iframe").locator("#ink-sequence")
     intro.wait_for(state="visible",timeout=90000)
     page.wait_for_function("!document.documentElement.classList.contains('imprint-introducing')")
     page.reload()
@@ -34,10 +29,6 @@ with sync_playwright() as p:
         page.set_viewport_size({"width": w, "height": 920})
         page.wait_for_timeout(100)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), w
-        if w in (390,768,1440):
-            height = page.locator('[data-testid="stMain"]').evaluate("el=>el.scrollHeight")
-            page.set_viewport_size({"width": w, "height": height})
-            page.screenshot(path=str(ROOT / "reports" / f"studio-{w}.png"))
         print("width", w, "ok", flush=True)
     page.locator(".st-key-body_picker input[type=file]").set_input_files(
         str(ROOT / "ui/samples/body.png")
@@ -93,7 +84,6 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Adjust placement").wait_for(timeout=120000)
     expect(action).to_have_text("Download PNG")
     expect(page.get_by_role("radio", name="Refined (CycleGAN)")).to_have_count(1)
-    page.screenshot(path=str(ROOT / "reports/studio-results.png"),full_page=True)
     with page.expect_download() as dl:
         action.click()
     with Image.open(dl.value.path()) as im:
