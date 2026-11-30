@@ -27,15 +27,11 @@ for key, value in dict(
 ).items():
     s.setdefault(key, value)
 st.html(theme_css(s.dark_mode))
-if not s.get("opened"):
-    with st.container(key="intro"):
-        if live(role="intro", key="intro-video", default=None):
-            s.opened = True
-            st.rerun()
-    st.stop()
+with st.container(key="intro"):
+    live(role="intro", key="intro-video", default=None)
 
 from pipeline.studio_render import workers, cropped_art, generate, full_export
-from ui.studio_inputs import picker, example, invalidate
+from ui.studio_inputs import picker, invalidate
 from ui.studio_media import comparison_slider
 
 pool = workers()
@@ -68,27 +64,23 @@ def workspace():
     pair = "/".join(i["hash"] if i else "-" for i in (body, design))
     job = s.get("job")
     output = s.get("rendered")
+    confirmed = s.get("confirmed_placement")
     with st.container(key="studio_grid"):
         with st.container(key="images_panel"):
             st.header("Your images")
             picker("body")
             picker("design")
-            st.button(
-                "Try the studio example",
-                icon=":material/auto_fix_high:",
-                key="sample_link",
-                on_click=example,
-            )
         common = dict(
             session=s.session,
             pair=pair,
             placing=bool(body and design and s.step == "place"),
-            edit=bool(body and design and s.step == "place" and not job),
-            w=body["photo"].oriented_size[0] if body else 1,
-            h=body["photo"].oriented_size[1] if body else 1,
+            edit=bool(body and design and s.step == "place" and not job and not confirmed),
+            w=body["photo"].oriented_size[0] if body else 0,
+            h=body["photo"].oriented_size[1] if body else 0,
         )
         with st.container(key="canvas_panel"):
-            st.header("Preview" if output else "Placement studio")
+            stage = "Preview ready" if output else "Generating" if job else "Placement confirmed" if confirmed else "Ready" if body and design else "Awaiting tattoo" if body else "Empty"
+            st.html(f'<div class="studio-stage" role="status">Placement studio /<br><strong>{stage}</strong></div>')
             raw = uri(body["photo"].rgb) if body else ""
             pending_art = bool(design and not s.extract.done())
             art = uri(design["photo"].rgb) if design else ""
@@ -96,9 +88,11 @@ def workspace():
                 art = uri(cropped_art(s.extract.result()))
             if output:
                 raw = uri(output[0].get("Refined", output[0]["TPS"]))
-            live(
-                role="canvas", photo=raw, art=art, **common, key="surface", default=None
-            )
+            with st.container(key="placement_surface"):
+                live(role="canvas", photo=raw, art=art, **common, key="surface", default=None)
+            from html import escape
+            filename = escape(body["name"]) if body else "No file loaded"
+            st.html(f'<div class="surface-foot"><span>{filename}</span><span>{stage}</span></div>')
             if pending_art:
                 import json
 
@@ -124,40 +118,51 @@ def workspace():
                             )
 
                 finish_art()
-        with st.container(key="adjust_slot"):
-            live(role="controls", **common, key="sliders", default=None)
+            with st.container(key="adjust_slot"):
+                live(role="controls", confirmed=bool(confirmed), **common, key="sliders", default=None)
+            if common["placing"] and not job:
+                if confirmed:
+                    st.button("Edit placement", key="edit_confirmed", on_click=invalidate)
+                else:
+                    with st.container(key="placement_decision"):
+                        decision = live(role="action", intent="confirm", enabled=bool(s.part),
+                                        **common, key="confirm_placement", default=None)
+                    if (decision and decision.get("action") == "confirm" and decision.get("pair") == pair
+                            and decision["id"] != s.get("last_confirmation") and s.part):
+                        s.last_confirmation = decision["id"]
+                        s.confirmed_placement = decision["placement"]
+                        st.rerun()
         with st.container(key="right_panel"):
             with st.container(key="results_slot"):
                 st.header("Results")
+                if not output:
+                    hint = "Awaiting images" if not body or not design else "Generating…" if job else "Awaiting preview"
+                    st.html('<div class="compare-idle"><b>Side by side</b><span>Slider</span></div><div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
                 activity()
                 if s.get("issue"):
                     st.error(s.issue)
                 elif design and s.extract.done() and s.extract.exception():
                     st.error(str(s.extract.exception()))
-                elif not output and not job:
-                    st.caption(
-                        "Add your images to begin."
-                        if not body or not design
-                        else "Confirm the body part."
-                        if not s.part
-                        else "Adjust the tattoo, then generate your preview."
-                    )
                 choice = "TPS"
                 if output:
                     imgs, mask, warn, geometry = output
                     if warn:
                         st.caption(warn)
                     names = list(imgs)
-                    choice = st.selectbox(
+                    labels = {"Original": "Original photo", "TPS": "Composite (Warped)", "Refined": "Refined (CycleGAN)"}
+                    choice = st.radio(
                         "Download output",
                         names[1:],
                         index=len(names) - 2,
                         key="output_choice",
+                        format_func=labels.get,
                     )
                     reference = st.selectbox(
                         "Compare against",
                         [n for n in names if n != choice],
                         key="comparison_reference",
+                        index=1 if choice == "Refined" and len(names) > 2 else 0,
+                        format_func=labels.get,
                     )
                     mode = (
                         st.segmented_control(
@@ -183,7 +188,7 @@ def workspace():
                         st.html(
                             '<div class="studio-pair">'
                             + "".join(
-                                f'<figure><img src="{uri(imgs[n])}" alt="{n}"><figcaption>{n}</figcaption></figure>'
+                                f'<figure><img src="{uri(imgs[n])}" alt="{labels[n]}"><figcaption>{labels[n]}</figcaption></figure>'
                                 for n in [reference, choice]
                             )
                             + "</div>"
@@ -194,7 +199,7 @@ def workspace():
                 event = live(
                     role="action",
                     step=s.step,
-                    enabled=bool(common["edit"] and s.part and not job or output),
+                    enabled=bool(confirmed and s.part and not job or output),
                     phase="running" if job else s.get("issue", "idle"),
                     choice=choice,
                     link=link.get("uri"),
@@ -211,11 +216,11 @@ def workspace():
                     s.last_event = event["id"]
                     if (
                         event["action"] == "generate"
-                        and common["edit"]
+                        and confirmed and common["placing"]
                         and s.part
                         and not job
                     ):
-                        d = event["placement"]
+                        d = confirmed
                         params = tuple(
                             float(d[k]) for k in ("x", "y", "size", "angle", "opacity")
                         )
@@ -255,6 +260,10 @@ def workspace():
                             + base64.b64encode(data).decode(),
                         )
                         st.rerun()
+            if not output:
+                if not job and not s.get("issue"):
+                    st.caption("Add both images to continue." if not body else "Add a tattoo design to continue." if not design else "Confirm the body part." if not s.part else "Ready to generate." if confirmed else "Confirm the tattoo placement in the studio.")
+                st.html('<fieldset class="download-idle" disabled><legend>Download <i class="panel-icon lock-icon" aria-hidden="true"></i></legend><label><input type="radio" checked disabled> Composite</label><label><input type="radio" disabled> Refined</label><div><button disabled><i class="panel-icon download-icon" aria-hidden="true"></i> Download</button><span>PNG <i class="panel-icon chevron-icon" aria-hidden="true"></i></span></div></fieldset>')
 
 
 workspace()

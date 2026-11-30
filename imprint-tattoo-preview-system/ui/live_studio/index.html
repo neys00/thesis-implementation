@@ -122,11 +122,65 @@
             place-items: center;
             overflow: hidden;
         }
-        video { width: min(100%, 800px); max-height: 85%; }
+        #splash { height:100dvh; }
+        video { width:min(82vw,1280px); max-height:86dvh; object-fit:contain; }
+        @media(max-width:767px){video{width:70vw;max-height:64dvh}}
+        #surface {height:100dvh;background:#171717;border-radius:14px}
+        #surface::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:3px solid #d9ff3f;mask:linear-gradient(black,black) top left/42px 42px,linear-gradient(black,black) top right/42px 42px,linear-gradient(black,black) bottom left/42px 42px,linear-gradient(black,black) bottom right/42px 42px;mask-repeat:no-repeat}
+        #surface:has(#empty:not([hidden]))::before{content:"";position:absolute;inset:14% 22%;pointer-events:none;background:linear-gradient(#777,#777) left 5px top/1px 11px,linear-gradient(#777,#777) left top 5px/11px 1px,linear-gradient(#777,#777) right 5px top/1px 11px,linear-gradient(#777,#777) right top 5px/11px 1px,linear-gradient(#777,#777) left 5px bottom/1px 11px,linear-gradient(#777,#777) left bottom 5px/11px 1px,linear-gradient(#777,#777) right 5px bottom/1px 11px,linear-gradient(#777,#777) right bottom 5px/11px 1px;background-repeat:no-repeat}
+        #empty::before {content:"↑";display:grid;place-items:center;margin:0 auto 32px;width:64px;height:64px;border-radius:50%;background:#d9ff3f;color:#101010;outline:1px solid #d9ff3f;outline-offset:14px;font:32px system-ui}
+        #empty strong {font:750 clamp(20px,5vw,29px) system-ui}
+        #empty p {font:13px/1.5 monospace}
+        #browse {justify-self:center;pointer-events:auto;background:#d9ff3f;color:#111;padding-inline:24px}
+        details {border-radius:28px;padding:20px 24px;background:#0c0c0d}
+        details:has(input:disabled){background:#646360}
+        summary,#action,#browse {font-family:monospace;text-transform:uppercase;letter-spacing:.09em}
         #skip { position: absolute; bottom: 8%; right: 8%; }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; }
         }
+    </style>
+    <style>
+        #tools{flex-wrap:wrap;justify-content:flex-end;max-width:95%}
+        #tools button{font:14px monospace;border-radius:8px}
+        #empty small{color:#bbb;font:12px/1.5 monospace;margin:0 0 22px}
+        #controls{padding:22px 24px 24px;color:#f7f5ee;--fill:#d9ff3f;--track:#454544}
+        #controls:has(#reset:disabled){background:#676663;--fill:#cecdc8;--track:#878682}
+        #controls summary{display:flex;align-items:center;justify-content:space-between;min-height:32px;line-height:1.4;list-style:none;font-size:15px;letter-spacing:.13em}
+        #controls summary::-webkit-details-marker{display:none}
+        #controls:not([open]) summary::after{content:"+"}
+        #controls[open] summary::after{content:"−"}
+        #controls summary i{width:11px;height:13px;display:none;background:currentColor;mask:url('/app/static/panel-icons/lock.png') center/contain no-repeat}
+        #controls[open]:has(#reset:disabled) summary i{display:block}
+        #controls[open]:has(#reset:disabled) summary::after{display:none}
+        #controls label{font:11px/16px Consolas,monospace;letter-spacing:.1em}
+        #controls>label{margin-top:5px}
+        #controls input[type=range]{appearance:none;margin:0;min-height:20px;height:20px;background:transparent;cursor:pointer}
+        #controls input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--fill) var(--progress),var(--track) var(--progress))}
+        #controls input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--fill)}
+        #controls input[type=range]:disabled::-webkit-slider-thumb{opacity:0}
+        #controls input[type=range]::-moz-range-track{height:4px;background:var(--track)}
+        #controls input[type=range]::-moz-range-progress{height:4px;background:var(--fill)}
+        #controls input[type=range]:disabled::-moz-range-thumb{opacity:0}
+        #controls:has(#reset:disabled) label{color:#e2e1db}
+        #controls #axes{margin-top:12px}
+        #axes label{position:relative}
+        #axes label::after{content:"px";position:absolute;bottom:11px;right:12px;text-transform:none;pointer-events:none}
+        #controls #axes input{height:40px;min-height:40px;margin-top:3px;padding:0 30px 0 12px;color:inherit;background:transparent;border:1px solid var(--track);font:12px Consolas,monospace;appearance:textfield}
+        #axes input::-webkit-inner-spin-button{appearance:none}
+        #reset{width:100%;margin-top:16px;border-radius:12px;font:12px monospace;letter-spacing:.035em}
+        #reset:disabled{display:flex;align-items:center;justify-content:center;gap:7px;background:#f3f1e9;color:#66655f;border:0;opacity:1}
+        #reset:disabled::before,#action:disabled::before{content:"";display:inline-block;width:10px;height:12px;background:currentColor;mask:url('/app/static/panel-icons/lock.png') center/contain no-repeat}
+        #action:disabled::before{margin-right:8px}
+        #action:disabled{background:#edfaa7;color:#6d705a;opacity:1;border-color:transparent}
+        #controls:has(#reset:disabled){padding:12px clamp(12px,3.4vw,18px);border-radius:20px}
+        #controls:has(#reset:disabled)>label{margin-top:12px}
+        #controls:has(#reset:disabled) #axes{margin-top:12px}
+        #controls:has(#reset:disabled) #reset{margin-top:14px}
+        #controls:has(#reset:disabled) #axes input{height:36px;min-height:36px}
+        #controls:has(#reset:disabled) #reset{min-height:40px}
+        button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #d9ff3f;outline-offset:2px}
+        #surface:fullscreen{height:100vh;width:100vw}
     </style>
 </head>
 <body>
@@ -140,16 +194,21 @@
         <div id="empty">
             <strong>Your photo appears here</strong>
             <p>Add a body photo in Your Images.</p>
+            <small>A well-lit, front-facing photo works best.</small>
+            <button id="browse" type="button">Browse files</button>
         </div>
         <div id="tools">
             <button id="undo" type="button" title="Undo last edit" aria-label="Undo last edit">↶</button>
             <button id="redo" type="button" title="Redo last edit" aria-label="Redo last edit">↷</button>
-            <button id="zoom" type="button" title="Zoom in" aria-label="Zoom in">1×</button>
+            <button id="minus" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+            <button id="zoom" type="button" title="Reset canvas zoom" aria-label="Reset canvas zoom">100%</button>
+            <button id="plus" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+            <button id="full" type="button" title="Toggle full screen" aria-label="Toggle full screen">⛶</button>
         </div>
     </div>
 
     <details id="controls" hidden>
-        <summary>Adjust</summary>
+        <summary>Adjust<i aria-hidden="true"></i></summary>
         <label>Size <output></output>
             <input id="size" type="range" min="0.08" max="0.95" step="0.01">
         </label>
@@ -160,9 +219,10 @@
             <input id="opacity" type="range" min="0" max="1" step="0.01">
         </label>
         <div id="axes">
-            <label>Position X (px)<input id="x" type="number" min="0" step="1"></label>
-            <label>Position Y (px)<input id="y" type="number" min="0" step="1"></label>
+            <label>Position X<input id="x" aria-label="Position X in pixels" type="number" min="0" step="1"></label>
+            <label>Position Y<input id="y" aria-label="Position Y in pixels" type="number" min="0" step="1"></label>
         </div>
+        <button id="reset" type="button">Reset placement</button>
     </details>
 
     <button id="action" type="button" hidden></button>
@@ -414,23 +474,33 @@
                     }
                 } else {
                     input.value = String(draft[key]);
+                    const progress = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+                    const empty = a.w === 0 && !a.edit;
+                    const fraction = empty ? (key === "angle" ? .015 : draft[key]) : progress;
+                    input.style.setProperty("--progress", (fraction * 100) + "%");
                     input.parentElement.querySelector("output").textContent = key === "angle"
                         ? `${draft[key]}°` : `${Math.round(draft[key] * 100)}%`;
                 }
             }
             $("undo").disabled = !a.edit || !undo.length;
             $("redo").disabled = !a.edit || !redo.length;
-            $("zoom").disabled = !photo?.naturalWidth;
+            for (const id of ["minus","zoom","plus","full"]) $(id).disabled = !a.photo;
+            $("reset").disabled = !a.edit;
+            $("reset").textContent = a.edit ? "Reset placement" : a.confirmed ? "Placement confirmed" : a.pair && !a.pair.includes("-") ? "Return to placement to adjust" : "Add both images to adjust placement";
             queueDraw();
         }
 
         $("undo").onclick = () => history("undo");
         $("redo").onclick = () => history("redo");
         $("zoom").onclick = () => {
-            scale = scale === 1 ? 1.5 : 1;
+            scale = 1;
             queueDraw();
         };
 
+        $("minus").onclick = () => {scale = Math.max(.5,scale-.25);queueDraw();};
+        $("plus").onclick = () => {scale = Math.min(3,scale+.25);queueDraw();};
+        $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("surface").requestFullscreen();
+        $("reset").onclick = () => {if (a.edit) {checkpoint();draft=initial();publish();sync();}};
         for (const key of inputs) {
             const input = $(key);
             const reset = () => { input.dataset.changed = ""; };
@@ -530,8 +600,8 @@
             const h = photo.naturalHeight * f;
             rect = { x: (W - w) / 2, y: (H - h) / 2, w, h };
             ctx.drawImage(photo, rect.x, rect.y, w, h);
-            $("zoom").textContent = `${Number(scale.toFixed(1))}×`;
-            $("zoom").title = scale === 1 ? "Zoom in" : "Reset canvas zoom";
+            $("zoom").textContent = `${Math.round(scale*100)}%`;
+            $("zoom").title = "Reset canvas zoom";
             $("zoom").setAttribute("aria-label", $("zoom").title);
             if (!a.placing || !art?.complete || !art.naturalWidth) return;
             const s = Math.min(w, h) * draft.size / Math.max(art.naturalWidth, art.naturalHeight);
@@ -677,18 +747,19 @@
             introFinished = true;
             clearTimeout(introTimer);
             video.pause();
-            setStored("imprint-intro", "seen");
-            emit("opened");
+            parent.document.documentElement.classList.remove("imprint-introducing");
         }
 
         function startIntro() {
             if (introStarted || introFinished) return;
             introStarted = true;
-            if (getStored("imprint-intro") === "seen" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            if (getStored("imprint.introduced") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                 finishIntro();
                 return;
             }
+            setStored("imprint.introduced", "1");
             $("splash").hidden = false;
+            video.onplaying = () => {if (!introFinished) parent.document.documentElement.classList.add("imprint-introducing");};
             video.src = typeof a.intro_src === "string" ? a.intro_src : "/app/static/ink-preloader.webm";
             video.onended = video.onerror = finishIntro;
             $("skip").onclick = finishIntro;
@@ -717,7 +788,7 @@
             if (old.phase !== a.phase || old.pair !== a.pair || old.step !== a.step ||
                 old.download_id !== a.download_id || old.enabled !== a.enabled) pending = false;
             button.disabled = !a.enabled || a.phase === "running" || pending;
-            button.textContent = a.phase === "running" ? "Generating…"
+            button.textContent = a.intent === "confirm" ? "Confirm placement" : a.phase === "running" ? "Generating…"
                 : a.step === "result" ? "Download PNG" : "Generate preview";
             const id = a.download_id ?? a.link;
             if (a.link && id !== downloaded) {
@@ -737,7 +808,7 @@
             if (state.revision > revision) applyState(state);
             pending = true;
             $("action").disabled = true;
-            emit(a.step === "result" ? "download" : "generate", { placement: { ...draft } });
+            emit(a.intent === "confirm" ? "confirm" : a.step === "result" ? "download" : "generate", { placement: { ...draft } });
         };
 
         window.addEventListener("message", event => {
@@ -773,9 +844,20 @@
                 const h = finite(a.canvas_height ?? a.height, 0);
                 $("surface").style.setProperty("--canvas-height", h > 0 ? `${Math.max(310, h)}px` : "");
                 $("empty").hidden = Boolean(a.photo);
-                $("empty").querySelector("strong").textContent = "Your photo appears here";
-                $("empty").querySelector("p").textContent = "Add a body photo in Your Images.";
-                $("tools").hidden = !a.edit;
+                $("empty").querySelector("strong").textContent = "Drop a photo or browse";
+                $("empty").querySelector("p").textContent = "Add a body photo to begin";
+                $("browse").onclick = () => parent.document.querySelector('.st-key-body_picker input[type=file]')?.click();
+                $("surface").ondragover = event => {if (!a.photo) event.preventDefault();};
+                $("surface").ondrop = event => {
+                    event.preventDefault();
+                    const input = parent.document.querySelector('.st-key-body_picker input[type=file]');
+                    if (!a.photo && input && event.dataTransfer.files.length === 1) {
+                        input.files = event.dataTransfer.files;
+                        input.dispatchEvent(new Event("change",{bubbles:true}));
+                    }
+                };
+                $("tools").hidden = false;
+                $("undo").hidden = $("redo").hidden = !a.edit;
                 if (!a.edit) resetGesture();
                 load("photo", a.photo);
                 if (typeof a.art === "string" && a.art) load("art", a.art);

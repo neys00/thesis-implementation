@@ -12,19 +12,20 @@ def invalidate():
     job = s.pop("job", None)
     if job:
         job[0].cancel()
-    for key in ("rendered", "export", "issue"):
+    for key in ("rendered", "export", "issue", "confirmed_placement"):
         s.pop(key, None)
     s.step = "place" if s.body and s.design else "upload"
 
 
 def assign(role, name, data):
+    replacing = s[role] is not None
     key = sha256(data).hexdigest()
     photo = prepare(key, name.lower().endswith(".svg"), data)
     s[role] = dict(name=name, data=data, hash=key, photo=photo)
     task = "suggest" if role == "body" else "extract"
     s[task] = workers().submit(suggestion if role == "body" else artwork, key, photo)
     s[task + "_seen"] = False
-    if role == "body":
+    if role == "body" and replacing:
         s.part = None
     invalidate()
 
@@ -171,9 +172,8 @@ def picker(role):
                     if body
                     else "PNG, JPG or SVG · artwork extracted automatically"
                 )
-                st.html(
-                    f'<div class="picker-face"><i aria-hidden="true">↑</i><strong>{label}</strong><small>{helper}</small></div>'
-                )
+                icon = '<img src="/app/static/panel-icons/camera.png" alt="" width="18" height="16">' if body else "↑"
+                st.html(f'<div class="picker-face"><i aria-hidden="true">{icon}</i><strong>{label}</strong><small>{helper}</small></div>')
             st.file_uploader(
                 label,
                 type=["png", "jpg", "jpeg", "webp"] + ([] if body else ["svg"]),
@@ -182,3 +182,7 @@ def picker(role):
                 on_change=changed,
                 args=(role, key),
             )
+            if body and not item:
+                with st.container(key="empty_parts", horizontal=True):
+                    for part in ("Arm", "Leg", "Back"):
+                        st.button(part, key="empty_" + part, type="primary" if (s.part or "Arm") == part else "secondary", on_click=confirm, args=(part,))

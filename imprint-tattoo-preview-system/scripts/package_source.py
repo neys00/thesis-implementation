@@ -30,6 +30,7 @@ def package():
             "static/AfacadFlux.ttf",
             "static/AfacadFlux-OFL.txt",
             "static/imprint-mark.png",
+            "static/wordmark.svg",
             "static/imprint.css",
             "reports/studio-preview.png",
             "reports/studio-dark.png",
@@ -37,6 +38,8 @@ def package():
         )
     ]
     files.extend(sorted((ROOT / "design").glob("*.svg")))
+    files.extend(sorted((ROOT / "static/panel-icons").glob("*.png")))
+    files.extend(ROOT / "reports" / name for name in ("studio-390.png", "studio-768.png", "studio-1440.png", "studio-comparison.png"))
     for directory in ("models", "pipeline", "scripts", "tests", "ui"):
         files.extend(sorted((ROOT / directory).glob("*.py")))
     files.extend(sorted((ROOT / "reports").glob("*.json")))
