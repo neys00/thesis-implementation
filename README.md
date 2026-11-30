@@ -1,57 +1,55 @@
-# A Hybrid Tattoo Preview System Based on 2D Warping, cGAN Translation, and Perceptual Similarity Metrics
-
-[Open the IMPRINT Studio implementation and Windows setup guide](imprint-tattoo-preview-system/README.md)
-
+# IMPRINT. — A Hybrid Tattoo Preview System
 
 ## Overview
 
-This repository contains the implementation of a hybrid tattoo preview system that integrates U-Net segmentation, Thin-Plate Spline (TPS)-based 2D warping, and Pix2Pix conditional GAN (cGAN) translation to generate anatomically aligned and photorealistic tattoo simulations.
-
-The system addresses limitations in existing tattoo preview technologies, particularly unrealistic projections, poor anatomical alignment, and lack of perceptual validation. By combining geometric transformations with deep learning-based image translation, this framework enhances realism and structural coherence in simulated tattoo outputs.
-
----
-
-## Objectives
-
-- Extract tattoo designs using a U-Net segmentation model  
-- Conform tattoo designs to target body contours using TPS-based geometric warping  
-- Enhance visual integration using Pix2Pix conditional GAN translation  
-- Evaluate output realism using perceptual similarity metrics (LPIPS and DISTS)  
+This repository contains the implementation of a hybrid tattoo preview system that integrates U-Net-based segmentation, 2D geometric warping, and CycleGAN image-to-image translation to digitally project tattoo designs onto designated body areas.
 
 ---
 
 ## System Architecture
 
-The system follows a hybrid pipeline:
+1. **Data Preprocessing**
+   - Prepares raw images to ensure they are properly formatted for input into the different models.
 
-1. **Tattoo Extraction**
-   - U-Net segmentation isolates the tattoo design from the source image.
+2. **Tattoo Extraction**
+   - Uses a U-Net-based segmentation model to extract tattoo designs from real tattoo images by separating the tattoo ink from the surrounding skin.
 
-2. **Geometric Warping**
-   - Thin-Plate Spline (TPS) transformation aligns the tattoo design to the anatomical contours of the selected body region.
+3. **2D Geometric Warping**
+   - Applies Thin-Plate Spline (TPS) transformation to adapt tattoo designs to the anatomical contours of target body part images.
 
-3. **Image Translation**
-   - Pix2Pix conditional GAN refines the warped output to enhance skin blending, shading, and photorealistic integration.
+4. **Image Compositing**
+   - Combines the warped tattoo design with the target body part image to produce an initial tattoo preview.
 
-4. **Perceptual Evaluation**
-   - Learned Perceptual Image Patch Similarity (LPIPS) and Deep Image Structure and Texture Similarity (DISTS) are used to quantitatively assess visual quality and structural coherence.
+5. **Image-to-Image Translation**
+   - Uses a Cycle-Consistent Generative Adversarial Network (CycleGAN) to translate TPS-generated tattoo previews toward the visual characteristics of real tattoo photographs.
+
+---
+
+## System Features
+
+- Body part image and tattoo design uploads
+- Interactive tattoo placement
+- Size, rotation, and opacity adjustments
+- Tattoo preview generation
+- Output comparison and image export
 
 ---
 
 ## Technologies Used
 
-- Python  
-- PyTorch  
-- U-Net (Segmentation Model)  
-- Thin-Plate Spline (TPS) Transformation  
-- Pix2Pix Conditional GAN  
-- LPIPS & DISTS Perceptual Metrics  
+- Python
+- PyTorch
+- U-Net
+- Thin-Plate Spline (TPS)
+- CycleGAN
+- Streamlit
+- HTML, CSS, and JavaScript
 
 ---
 
 ## Authors
 
-- Jyreneah Angel  
-- Nicole Grace Joligon  
+- Jyreneah Angel
+- Nicole Grace Joligon
 
-Adviser: Christine D. Bandalan, M.Eng.
+**Adviser:** Christine D. Bandalan, M.Eng.
