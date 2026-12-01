@@ -163,7 +163,7 @@
         }
         .method-visual-label { display: block; margin-top: 7px; color: var(--muted); font: var(--meta-type); text-align: center; }
         .warp .method-visual-label, .translate .method-visual-label { color: #c5c4bc; }
-        .schematic-flow { display: grid; grid-template-columns: 1fr 16px 1fr 16px 1fr; align-items: center; gap: 4px; }
+        .schematic-flow { display: grid; grid-template-columns: repeat(2,minmax(0,1fr) 16px) minmax(0,1fr);max-width:420px;width:100%;margin-inline:auto; align-items: center; gap: 4px; }
         .schematic-node {
             display: grid;
             align-content: center;
@@ -391,7 +391,7 @@
             text-transform: uppercase;
         }
         .supplementary-note { margin: 10px 0 0; color: var(--muted); font: var(--support-type); }
-        .dataset-top { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 14px; align-items: start; }
+        .dataset-top { display:block; }
         .dataset-sources { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
         .dataset-sources li { color: var(--muted); font: var(--meta-type); }
         .dataset-sources strong { color: var(--text); font: 600 10px/1.4 var(--mono); }
@@ -531,6 +531,13 @@
                 clip-path: none;
             }
         }
+.research-hero,.flow-connector::before{display:none}
+
+        .study-nav{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0;border-block:1px solid var(--edge)}
+        .study-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:var(--text);font:var(--label-type);text-underline-offset:5px}
+        .study-nav a:hover,.study-nav a:focus-visible{background:var(--panel);border-radius:6px}
+        .interpretation,.results-caveat,.kpi-note,.dataset-note{max-width:78ch;line-height:1.55}
+        .qualitative-slot img{border-radius:8px}
     </style>
 </head>
 <body>
@@ -547,17 +554,9 @@
             </div>
         </header>
 
-        <div class="prep-strip">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"></path></svg>
-            <strong>Image preprocessing precedes the model stages</strong>
-            <span>Input preparation is separate from the three primary components.</span>
-        </div>
+        
 
-        <section aria-labelledby="methodsTitle">
-            <div class="section-head">
-                <h2 id="methodsTitle">System methodology</h2>
-                <p>Extract / Warp / Translate</p>
-            </div>
+        <section aria-label="System methodology">
             <div class="method-grid" id="methodGrid"></div>
         </section>
 
@@ -576,27 +575,23 @@
             <div class="results-lower">
                 <section class="distribution-panel" data-reveal aria-labelledby="distributionTitle">
                     <div class="panel-title-row">
-                        <h3 id="distributionTitle">Distributional similarity / lower is closer</h3>
-                        <p>TPS baseline compared with CycleGAN-translated outputs</p>
+                        <h3 id="distributionTitle">Distributional similarity</h3>
+                        <p>Lower scores indicate closer distributions. Compare TPS with CycleGAN below.</p>
                     </div>
                     <div class="metric-charts" id="metricCharts"></div>
                     <p class="interpretation" id="distributionInterpretation"></p>
                 </section>
                 <aside class="qualitative-panel" data-reveal aria-labelledby="qualitativeTitle">
                     <h3 id="qualitativeTitle">Qualitative findings / Chapter 5</h3>
-                    <div class="qualitative-schematic" aria-label="Qualitative output figures are not included with this application">
+                    <div class="qualitative-schematic" aria-label="Studio sample comparison">
                         <div class="qualitative-slot">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 15l3-3 2 2 2-3 3 4"></path><circle cx="8" cy="8" r="1"></circle></svg>
-                            <strong>TPS baseline</strong>
-                            <span>Thesis output image unavailable</span>
+                            <img style="width:100%;height:auto;display:block" src="/app/static/demo-tps.jpg" alt="TPS baseline studio sample"><strong>TPS composite</strong>
                         </div>
                         <div class="qualitative-slot">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 15l3-3 2 2 2-3 3 4"></path><circle cx="8" cy="8" r="1"></circle></svg>
-                            <strong>CycleGAN</strong>
-                            <span>Thesis output image unavailable</span>
+                            <img style="width:100%;height:auto;display:block" src="/app/static/demo-refined.jpg" alt="CycleGAN studio sample"><strong>CycleGAN-assisted blend</strong>
                         </div>
                     </div>
-                    <p class="qualitative-warning">No synthetic result images substituted</p>
+                    <p class="qualitative-warning">Studio demonstration using the bundled sample images.</p>
                     <p id="qualitativeFindings"></p>
                 </aside>
             </div>
@@ -623,10 +618,6 @@
                 <h2 id="datasetTitle">Dataset</h2>
                 <div class="dataset-top">
                     <ul class="dataset-sources" id="datasetSources"></ul>
-                    <figure class="dataset-thumb">
-                        <img id="datasetImage" alt="">
-                        <figcaption>Studio demo asset / not research data</figcaption>
-                    </figure>
                 </div>
                 <div class="dataset-summary" id="datasetSummary"></div>
                 <div class="dataset-meta" id="datasetMeta"></div>
@@ -678,14 +669,18 @@
             }
 
             function segmentationVisual() {
-                const symbol = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17c1-5 2-8 6-10 2 2 4 4 6 9"></path><path d="M8 16h8M10 13l1-2m3 4 2-3"></path></svg>';
-                const picture = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M6 16l4-4 3 3 2-2 3 3"></path></svg>';
+                const icon = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+                const frame = '<rect x="3" y="3" width="18" height="18" rx="3"/>';
+                const leaf = '<path d="M7 16Q6 8 17 7Q17 17 9 16Z"/>';
+                const picture = icon(frame + '<circle cx="8" cy="8" r="1"/><path d="m4 17 5-5 3 3 3-4 5 6"/>');
+                const mask = icon(frame + '<path d="M7 16Q6 8 17 7Q17 17 9 16Z" fill="currentColor"/>');
+                const extract = icon(frame + leaf + '<path d="m7 17 7-7"/>');
                 return `<div class="schematic-flow" aria-label="Schematic only: image, binary mask, extracted foreground">
                     <div class="schematic-node"><span>Image</span>${picture}</div>
                     <span class="schematic-arrow" aria-hidden="true">→</span>
-                    <div class="schematic-node mask-node"><span>Mask</span>${symbol}<span class="mask-wipe" aria-hidden="true">${symbol}</span></div>
+                    <div class="schematic-node mask-node"><span>Mask</span>${mask}</div>
                     <span class="schematic-arrow" aria-hidden="true">→</span>
-                    <div class="schematic-node"><span>Extract</span>${symbol}</div>
+                    <div class="schematic-node"><span>Extract</span>${extract}</div>
                 </div>`;
             }
 
@@ -847,7 +842,7 @@
                 }).join("\n\n") + "\n";
             }
 
-            function render(data, demoImage) {
+            function render(data) {
                 if (!data || !Array.isArray(data.methods) || !Array.isArray(data.citations)) {
                     document.getElementById("researchIntro").setAttribute("role", "alert");
                     document.getElementById("researchIntro").textContent = "Research content could not be loaded.";
@@ -873,9 +868,6 @@
                 document.getElementById("limitationsSummary").textContent = `More research scope notes (${Math.max(0, data.limitations.length - 4)})`;
                 document.getElementById("additionalLimitations").innerHTML = data.limitations.slice(4).map(limitationMarkup).join("");
                 document.getElementById("datasetSources").innerHTML = data.dataset.sources.map(source => `<li>${escapeHTML(source)}</li>`).join("");
-                const datasetImage = document.getElementById("datasetImage");
-                datasetImage.src = demoImage;
-                datasetImage.alt = "Arm image used in the Studio demo; it is not part of the research dataset.";
                 document.getElementById("datasetSummary").innerHTML = [
                     ["U-Net originals", `${formatCount(data.dataset.unet_totals.original)} images`],
                     ["TPS preview domain", `${formatCount(data.dataset.cyclegan_totals.domain_a)} images`],
@@ -985,7 +977,7 @@
                 document.documentElement.dataset.theme = args.dark ? "dark" : "light";
                 if (args.tokens && tokens.textContent !== args.tokens) tokens.textContent = args.tokens;
                 if (!built) {
-                    render(args.content, args.demo_image);
+                    render(args.content);
                     built = true;
                     startMotion();
                 }

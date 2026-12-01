@@ -39,7 +39,7 @@ page = st.query_params.get("page", "studio")
 if page == "research":
     from ui.research import research_page
 
-    heading(active="research", include_masthead=False)
+    heading(active="research")
     research_page(dark=s.dark_mode, key="research-page", default=None)
     footer()
     st.stop()
@@ -47,7 +47,7 @@ if page == "research":
 if page == "about":
     from ui.about import about_page
 
-    heading(active="about", include_masthead=False)
+    heading(active="about")
     event = about_page(dark=s.dark_mode, key="about-page", default=None)
     footer()
     if (

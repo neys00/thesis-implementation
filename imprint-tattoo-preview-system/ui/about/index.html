@@ -455,6 +455,21 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }
+        .about-hero,.step-links,.placement-outline{display:none}
+
+        .guess{color:inherit}
+        .preview-visual{touch-action:none;cursor:crosshair}
+        .preview-visual:focus-visible,.file-demo:focus-within{outline:3px solid var(--focus-color);outline-offset:2px}
+        .preview-visual .tattoo-art{left:55%;top:51%;height:auto;max-height:70%;transform:translate(-50%,-50%) rotate(12deg);opacity:.85;pointer-events:none}
+        .live-tools{display:flex;flex-wrap:wrap;gap:12px;padding:12px 2px 0}
+        .live-tools label{flex:1 1 100px;font:var(--label-type)}
+        .live-tools input{display:block;width:100%;accent-color:#718515}
+        .file-demo{position:relative;display:flex;align-items:center;gap:14px;text-align:left;padding:14px;cursor:pointer}
+        .file-demo img{width:54px;height:64px;border-radius:8px;object-fit:cover}
+        .file-demo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+        .file-demo small{display:block;margin-top:5px}
+        #uploadStatus:empty{display:none}
+        @media(prefers-reduced-motion:no-preference){.file-demo{transition:background .2s}.file-demo:hover{background:var(--soft)}}
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"
             integrity="sha512-NcZdtrT77bJr4STcmsGAESr06BYGE8woZdSdEgqnpyqac7sugNO+Tr4bGwGF3MsnEkGKhU2KL2xh6Ec+BqsaHA=="
@@ -484,7 +499,7 @@
                 </div>
                 <p class="mission-copy">Getting a tattoo is <span class="permanent">permanent.</span><br>
                     Deciding on one shouldn't be<br>
-                    a <span class="guess">guess.<i class="guess-line" aria-hidden="true"></i></span>
+                    a <span class="guess">guess.</span>
                 </p>
                 <div class="mission-bottom">
                     <div class="pills"><span class="pill filled">Preview first</span><span class="pill">Commit with confidence</span></div>
@@ -496,10 +511,10 @@
             </article>
             <article class="preview-card" data-reveal="preview">
                 <div class="preview-meta">
-                    <span class="live-label"><i class="live-dot" aria-hidden="true"></i> Arm / Live</span>
-                    <span class="micro">Arm front / 01</span>
+                    <span class="live-label"><i class="live-dot" aria-hidden="true"></i> Placement demo</span>
+                    <span class="micro">Interactive</span>
                 </div>
-                <div class="preview-visual">
+                <div class="preview-visual" tabindex="0" role="group" aria-label="Tattoo position. Click, drag or use arrow keys to move.">
                     <img class="preview-photo" alt="Sample forearm photo used to demonstrate tattoo placement">
                     <div class="preview-shade" aria-hidden="true"></div>
                     <img class="tattoo-art" alt="" aria-hidden="true">
@@ -507,10 +522,10 @@
                         <rect id="boundaryDash" x="1" y="1" width="98" height="98" rx="3"></rect>
                     </svg>
                     <div class="scan-line" aria-hidden="true"></div>
-                    <span class="transfer-label">Transfer sheet N&deg; 01</span>
-                    <span class="opacity-label">Preview 01 / 85% opacity</span>
+                    
+                    
                 </div>
-                <div class="preview-foot"><span>Body photo / arm-front / preview ready</span><span>0.3 cm</span></div>
+                <div class="live-tools"><label>Size <input id="liveSize" type="range" min="12" max="55" value="31"></label><label>Opacity <input id="liveInk" type="range" min="10" max="100" value="85"></label></div><div class="preview-foot">Drag the tattoo or use the arrow keys to place it.</div>
             </article>
         </section>
 
@@ -525,7 +540,7 @@
                         </span></div>
                         <div class="step-number">01</div><h3>Upload</h3>
                         <p>Start with your body photo. Pick the arm, leg or back where the tattoo would go, in even light.</p>
-                        <div class="step-demo upload-demo">Drop your photo here<span>JPG / PNG / WEBP</span></div>
+                        <label class="upload-demo file-demo"><img class="upload-sample" alt=""><span><strong>Choose a body photo</strong><small>JPG, PNG or WebP ? up to 16 MB</small></span><input id="demoFile" type="file" accept="image/jpeg,image/png,image/webp"></label><p id="uploadStatus" role="status"></p>
                     </article>
                     <article class="step-card place" data-reveal="step">
                         <div class="step-top"><span class="micro">Step 02 / 03</span><span class="step-icon" aria-hidden="true">
@@ -541,13 +556,13 @@
                     </article>
                     <article class="step-card compare" data-reveal="step">
                         <div class="step-top"><span class="micro">Step 03 / 03</span><span class="step-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16M7 8h2m-2 4h2m6 0h2m-2 4h2"></path></svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16m-6-8h4m4 0h4"></path></svg>
                         </span></div>
                         <div class="step-number">03</div><h3>Compare</h3>
                         <p>View side by side or with a slider, then download the composite or the refined variation.</p>
                         <div class="step-demo compare-demo">
                             <div class="compare-base"><img class="compare-photo" alt=""></div>
-                            <div class="compare-after"><img class="compare-photo" alt=""><img class="compare-art" alt="" aria-hidden="true"></div>
+                            <div class="compare-after"><img class="compare-photo refined-example" src="/app/static/demo-refined.jpg" alt="CycleGAN-assisted preview"></div>
                             <div class="compare-divider" aria-hidden="true"></div>
                             <div class="compare-labels" aria-hidden="true"><span>Before</span><span>After</span></div>
                             <input class="compare-range" type="range" min="20" max="80" value="58" aria-label="Adjust the before and after preview divider">
@@ -664,7 +679,6 @@
                 if (element.dataset.reveal === "manifesto") {
                     timeline.fromTo(element.querySelector(".mission-copy"), { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .48 }, "-=.42");
                     timeline.fromTo(element.querySelector(".permanent"), { color: "#f8f8f3" }, { color: "#d9ff3f", duration: .5 }, "-=.25");
-                    timeline.to(element.querySelector(".guess-line"), { scaleX: 1, duration: .45, ease: "power2.inOut" }, "-=.18");
                     timeline.fromTo(Array.from(element.querySelectorAll(".equation")), { y: 8, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .4, stagger: .08 }, "-=.16");
                 }
                 if (element.dataset.reveal === "step") {
@@ -741,6 +755,43 @@
                 queueVisibility();
             }
 
+            const surface = document.querySelector(".preview-visual");
+            let x = 55, y = 51, uploaded = "";
+            function position(px, py) {
+                x = Math.max(0, Math.min(100, px));
+                y = Math.max(0, Math.min(100, py));
+                artwork.style.left = x + "%";
+                artwork.style.top = y + "%";
+            }
+            function move(event) {
+                const rect = surface.getBoundingClientRect();
+                position(100 * (event.clientX - rect.left) / rect.width, 100 * (event.clientY - rect.top) / rect.height);
+            }
+            surface.onpointerdown = event => {surface.setPointerCapture(event.pointerId); move(event)};
+            surface.onpointermove = event => {if (surface.hasPointerCapture(event.pointerId)) move(event)};
+            surface.onkeydown = event => {
+                const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+                if (delta) {event.preventDefault(); position(x+delta[0], y+delta[1])}
+            };
+            document.querySelector("#liveSize").oninput = event => artwork.style.width = event.target.value + "%";
+            document.querySelector("#liveInk").oninput = event => artwork.style.opacity = event.target.value / 100;
+            document.querySelector("#demoFile").onchange = async event => {
+                const file = event.target.files[0], status = document.querySelector("#uploadStatus");
+                if (!file) return;
+                if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 16777216) {
+                    status.textContent = "Choose a JPG, PNG or WebP under 16 MB."; return;
+                }
+                const url = URL.createObjectURL(file), probe = new Image();
+                probe.src = url;
+                try { await probe.decode() } catch { URL.revokeObjectURL(url); status.textContent = "This image could not be opened."; return }
+                if (event.target.files[0] !== file) {URL.revokeObjectURL(url); return}
+                if (uploaded) URL.revokeObjectURL(uploaded);
+                uploaded = url; photo.src = url; photo.alt = "Your uploaded body photo";
+                document.querySelector(".upload-sample").src = url;
+                status.textContent = "Photo ready in the placement demo.";
+                surface.scrollIntoView({block:"center"});
+                if (!reducedMotion) photo.animate([{opacity:.4},{opacity:1}],{duration:350});
+            };
             range.addEventListener("input", () => {
                 range.dataset.touched = "true";
                 compareTween?.kill();
@@ -763,10 +814,10 @@
                 document.documentElement.dataset.theme = args.dark ? "dark" : "light";
                 const tokens = document.getElementById("workspaceTokens");
                 if (args.tokens && tokens.textContent !== args.tokens) tokens.textContent = args.tokens;
-                if (args.photo && photo.src !== args.photo) photo.src = args.photo;
+                if (!uploaded && args.photo && photo.src !== args.photo) photo.src = args.photo;
                 if (args.artwork && artwork.src !== args.artwork) artwork.src = args.artwork;
-                document.querySelectorAll(".compare-photo").forEach(image => {
-                    if (args.photo && image.src !== args.photo) image.src = args.photo;
+                document.querySelectorAll(".compare-photo:not(.refined-example),.upload-sample").forEach(image => {
+                    if (!(uploaded && image.matches(".upload-sample")) && args.photo && image.src !== args.photo) image.src = args.photo;
                 });
                 document.querySelectorAll(".compare-art").forEach(image => {
                     if (args.artwork && image.src !== args.artwork) image.src = args.artwork;
