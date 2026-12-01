@@ -17,4 +17,4 @@ def theme_css(dark):
     --idle-action:#edfaa7; --idle-text:#63694b; color-scheme:light;
     """
     )
-    return "<style>:root{--ink:#0c0c0d;" + palette + "}" + STYLESHEET.read_text(encoding="utf-8") + STYLESHEET.with_name("studio.css").read_text(encoding="utf-8") + "</style>"
+    return "<style>:root{--ink:#0c0c0d;" + palette + "}" + STYLESHEET.with_name("studio-tokens.css").read_text(encoding="utf-8") + STYLESHEET.read_text(encoding="utf-8") + STYLESHEET.with_name("studio.css").read_text(encoding="utf-8") + "</style>"

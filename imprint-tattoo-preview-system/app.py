@@ -35,7 +35,7 @@ if not s.get("opened"):
             st.rerun()
     st.stop()
 
-from pipeline.studio_render import workers, cropped_art, generate, full_export, placed_composite, revision
+from pipeline.studio_render import workers, cropped_art, generate, full_export, placed_composite
 from ui.studio_inputs import picker, invalidate
 from ui.studio_media import comparison_slider
 
@@ -59,22 +59,15 @@ def activity():
         else:
             while not job[1].empty():
                 s.progress_text = job[1].get()
-            st.status(s.progress_text, state="running", expanded=False)
+            st.caption(s.progress_text)
     if finished:
         st.rerun()
 
 
-@st.dialog("Extracting tattoo design", dismissible=False)
-def extraction_popup(future):
-    st.html('<div class="extraction-status" role="status"><i aria-hidden="true"></i>'
-            'Preparing your artwork for placement.</div>')
-
-    @st.fragment(run_every=0.4)
-    def watch():
-        if s.get("extract") is future and future.done():
-            st.rerun()
-
-    watch()
+@st.fragment(run_every=0.4)
+def await_extraction(future):
+    if s.get("extract") is future and future.done():
+        st.rerun()
 
 
 def workspace():
@@ -91,8 +84,6 @@ def workspace():
             st.header("Your images")
             picker("body")
             picker("design")
-        if pending_art and body and s.part:
-            extraction_popup(s.extract)
         common = dict(
             session=s.session,
             pair=pair,
@@ -103,11 +94,7 @@ def workspace():
         )
         with st.container(key="canvas_panel"):
             stage = "Preview ready" if output else "Generating" if job else "Placement confirmed" if confirmed else "Extracting" if pending_art else "Replace design" if design and not extracted else "Choose body part" if body and not s.part else "Ready" if can_place else "Awaiting tattoo" if body else "Empty"
-            if confirmed and not output and not job:
-                st.html('<div class="confirmed-heading"><h2>Placement studio</h2><span role="status">✓ Placement confirmed</span></div>')
-            else:
-                st.html(f'<div class="studio-stage studio-heading"><h2>Placement studio</h2><strong role="status">{stage}</strong></div>')
-            raw = uri(body["photo"].rgb) if body else ""
+            raw = uri(body["photo"].rgb, display_photo=True) if body else ""
             art = uri(cropped_art(s.extract.result())) if extracted and s.part else ""
             if output:
                 raw = uri(output[0].get("Refined", output[0]["TPS"]))
@@ -116,7 +103,7 @@ def workspace():
                 raw = uri(full[top:bottom, left:right])
                 common["placing"] = False
             with st.container(key="placement_surface"):
-                decision = live(role="canvas", photo=raw, art=art, part=s.part, **common, key="surface", default=None)
+                decision = live(role="canvas", stage=stage, photo=raw, art=art, part=s.part, **common, key="surface", default=None)
             from html import escape
             filename = escape(body["name"]) if body else "No file loaded"
             if confirmed and not output and not job:
@@ -124,8 +111,7 @@ def workspace():
                     st.html(f'<div class="confirmed-file"><strong>{escape(s.part)}</strong><span>{filename}</span></div>')
                     st.button("Edit placement", key="edit_confirmed", on_click=invalidate)
             else:
-                if body:
-                    st.html(f'<div class="surface-foot"><span>{filename}</span></div>')
+                st.html(f'<div class="surface-foot"><span>{filename}</span></div>')
             with st.container(key="adjust_slot"):
                 live(role="controls", confirmed=bool(confirmed), **common, key="sliders", default=None)
             if can_place and not job and not confirmed:
@@ -144,10 +130,6 @@ def workspace():
         with st.container(key="right_panel"):
             with st.container(key="results_slot"):
                 st.header("Results")
-                study_generator = False
-                if confirmed and not revision() and not output:
-                    study_generator = st.checkbox("Use study CycleGAN (7,000-step checkpoint)", value=True, key="use_study_generator",
-                        help="The replacement TPS-to-real weights are unavailable. The installed study generator is selected. Clear this option for TPS only.")
                 mode = st.radio(
                     "Comparison", ["Side by side", "Slider"], horizontal=True,
                     key="comparison_mode", label_visibility="collapsed", width="stretch",
@@ -168,45 +150,26 @@ def workspace():
                         st.caption(warn)
                     names = list(imgs)
                     labels = {"Original": "Original photo", "TPS": "Composite (Warped)", "Refined": "Refined (CycleGAN)"}
+                    viewer = st.container()
                     choice = st.radio(
-                        "Download output",
+                        "Download",
                         names[1:],
                         index=len(names) - 2,
                         key="output_choice",
-                        format_func=labels.get,
+                        format_func={"TPS": "Composite", "Refined": "Refined"}.get,
                     )
-                    reference = st.selectbox(
-                        "Compare against",
-                        [n for n in names if n != choice],
-                        key="comparison_reference",
-                        index=1 if choice == "Refined" and len(names) > 2 else 0,
-                        format_func=labels.get,
-                    )
-                    if mode == "Slider":
+                    reference = "TPS" if choice == "Refined" else "Original"
+                    with viewer:
                         comparison_slider(
-                            first=uri(imgs[reference]),
-                            second=uri(imgs[choice]),
-                            left=reference,
-                            right=choice,
-                            storage=pair,
-                            dark=s.dark_mode,
-                            key="wipe-" + pair,
-                            default=None,
+                            first=uri(imgs[reference]), second=uri(imgs[choice]),
+                            left=labels[reference], right=labels[choice], mode=mode,
+                            storage=pair, dark=s.dark_mode, key="wipe-" + pair, default=None,
                         )
-                    else:
-                        st.html(
-                            '<div class="studio-pair">'
-                            + "".join(
-                                f'<figure><img src="{uri(imgs[n])}" alt="{labels[n]}"><figcaption>{labels[n]}</figcaption></figure>'
-                                for n in [reference, choice]
-                            )
-                            + "</div>"
-                        )
-                    st.button("Adjust placement", on_click=invalidate)
             with st.container(key="primary_action"):
                 link = s.get("export", {})
                 event = live(
                     role="action",
+                    dark=s.dark_mode,
                     step=s.step,
                     enabled=bool(confirmed and s.part and not job or output),
                     phase="running" if job else s.get("issue", "idle"),
@@ -255,11 +218,13 @@ def workspace():
                                     body["photo"],
                                     s.extract,
                                     updates.put,
-                                    study_generator,
-                                    s.placed,
+                                    prepared=s.placed,
                                 ),
                                 updates,
                             )
+                        st.rerun()
+                    if event["action"] == "edit" and output:
+                        invalidate()
                         st.rerun()
                     if event["action"] == "download" and output:
                         data = full_export(
@@ -274,7 +239,10 @@ def workspace():
             if not output:
                 if not job and not s.get("issue"):
                     st.caption("Add both images to continue." if not body else "Add a tattoo design to continue." if not design else "Choose a body part." if not s.part else "Ready to generate." if confirmed else "Confirm the tattoo placement in the studio.")
-                st.html('<fieldset class="download-idle" disabled><legend>Download <i class="panel-icon lock-icon" aria-hidden="true"></i></legend><label><input type="radio" checked disabled> Composite</label><label><input type="radio" disabled> Refined</label><div><button disabled><i class="panel-icon download-icon" aria-hidden="true"></i> Download</button><span>PNG <i class="panel-icon chevron-icon" aria-hidden="true"></i></span></div></fieldset>')
+                st.html('<fieldset class="download-idle" disabled><legend>Download <i class="panel-icon lock-icon" aria-hidden="true"></i></legend><label><input type="radio" checked disabled> Composite</label><label><input type="radio" disabled> Refined</label><div><button disabled><i class="panel-icon download-icon" aria-hidden="true"></i> Download</button><button class="idle-edit" disabled aria-label="Edit placement" title="Edit placement"></button></div></fieldset>')
+
+    if pending_art and body and s.part:
+        await_extraction(s.extract)
 
 
 workspace()

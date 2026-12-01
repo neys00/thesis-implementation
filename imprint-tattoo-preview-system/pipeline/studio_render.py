@@ -6,7 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
-from PIL import Image, ImageOps, ImageFilter
+from PIL import Image, ImageOps
 import streamlit as st
 import torch
 
@@ -140,48 +140,49 @@ def geometry(body_hash, design_hash, part, x, y, size, angle, _body, _ink):
 
 
 def integrate(base, full, mask, raw, info, opacity):
-    """Use local context for colour calibration; write only within the feathered mask."""
+    """Transfer local generator tone while keeping native TPS edges and skin colour."""
+    if opacity <= 0:
+        return base.copy()
     x, y, r, b = info["crop_xyxy"]
-    generated = cv2.resize(raw, (r - x, b - y), interpolation=cv2.INTER_LANCZOS4)
-    left, t = max(x, 0), max(y, 0)
-    right, bottom = min(r, base.shape[1]), min(b, base.shape[0])
-    gen = generated[t - y : bottom - y, left - x : right - x].astype(np.float32)
-    source = full[t:bottom, left:right].astype(np.float32)
-    alpha = mask[t:bottom, left:right]
-    surround = (alpha == 0) & (source.max(axis=2) > 32)
-    if surround.any():
-        gen += np.median(source[surround] - gen[surround], axis=0)
-    detail = source - np.asarray(
-        Image.fromarray(source.astype("uint8")).filter(ImageFilter.GaussianBlur(2))
-    )
-    lum = np.array([0.299, 0.587, 0.114], np.float32)
-    gen = np.clip(
-        gen / 255 + (0.45 * np.clip((detail @ lum) / 255, -0.042, 0.042))[:, :, None],
-        0,
-        1,
-    )
-    light = gen @ lum
-    z = np.clip((light - 0.12) / (0.55 - 0.12), 0, 1)
-    gen *= ((light + 0.033 * (1 - z * z * (3 - 2 * z))) / np.maximum(light, 0.015))[
-        :, :, None
-    ]
-    noise = np.random.default_rng(42).normal(0, 0.012, light.shape)
-    gen = np.clip(gen + noise[:, :, None], 0, 1) * 255
-    out = base.copy()
-    area = out[t:bottom, left:right]
-    strength = alpha[:, :, None].astype(np.float32) / 255 * opacity
-    area[:] = np.rint(area * (1 - strength) + gen * strength).astype(np.uint8)
+    left, top = max(x, 0), max(y, 0)
+    right, bottom = min(r, full.shape[1]), min(b, full.shape[0])
+    area = np.s_[top:bottom, left:right]
+    mapped = cv2.resize(raw, (r-x, b-y), interpolation=cv2.INTER_LINEAR)
+    generated = mapped[top-y:bottom-y, left-x:right-x]
+    source = full[area].astype(np.float32)
+    alpha = mask[area].astype(np.float32) / 255
+    tone = cv2.cvtColor(generated.astype(np.float32) - source, cv2.COLOR_RGB2GRAY)
+    # Estimate the generator's brightness shift from skin immediately around the ink.
+    ring = (cv2.dilate(mask[area], np.ones((9, 9), np.uint8)) > 0) & (alpha == 0)
+    if ring.any():
+        tone -= np.median(tone[ring])
+    tone = cv2.GaussianBlur(tone, (0, 0), 1.5)
+    ink_depth = np.maximum(0, cv2.cvtColor(base[area].astype(np.float32)-source, cv2.COLOR_RGB2GRAY))
+    # Limit tone changes relative to deposited ink so pale gaps stay open.
+    limit = np.minimum(18 * opacity * alpha, .22 * ink_depth)
+    adjustment = np.clip(tone * .45, -limit, limit)
+    out = full.copy()
+    out[area] = np.rint(np.clip(source + adjustment[:, :, None], 0, 255)).astype(np.uint8)
     return out
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
 def refined(key, version, _base, _full, _mask, _bounds, opacity):
-    crop, _, info = frame(_full, _mask, _bounds)
     if isinstance(version, tuple):
+        crop, _, info = frame(_full, _mask, _bounds)
         raw, _, _ = translate(crop, version[0], version[1])
-    else:
-        raw = denormalize(forward(normalize(crop), version))
-    return integrate(_base, _full, _mask, raw, info, opacity)
+        return integrate(_base, _full, _mask, raw, info, opacity)
+    left, top, right, bottom = _bounds
+    photo = Image.fromarray(_full[top:bottom, left:right])
+    scale = 256 / max(photo.size)
+    width, height = (max(1, round(n * scale)) for n in photo.size)
+    lanczos = Image.Resampling.LANCZOS
+    resized = np.asarray(photo.resize((width, height), lanczos))
+    x, y = (256 - width) // 2, (256 - height) // 2
+    crop = np.pad(resized, ((y, 256-height-y), (x, 256-width-x), (0, 0)), mode="reflect")
+    raw = denormalize(forward(normalize(crop), version))
+    return integrate(_base, _full, _mask, raw[y:y+height, x:x+width],
+                     {"crop_xyxy": _bounds}, opacity)
 
 
 def placed_composite(body_hash, design_hash, part, placement, body, ink):
@@ -193,7 +194,7 @@ def placed_composite(body_hash, design_hash, part, placement, body, ink):
     return base, warped, bounds, full
 
 
-def generate(body_hash, design_hash, part, placement, body, ink_future, progress, study_generator=False, prepared=None):
+def generate(body_hash, design_hash, part, placement, body, ink_future, progress, prepared=None):
     base, warped, bounds, full = prepared if prepared is not None else placed_composite(
         body_hash, design_hash, part, placement, body, ink_future.result())
     opacity = placement[4]
@@ -201,11 +202,7 @@ def generate(body_hash, design_hash, part, placement, body, ink_future, progress
     warning = None
     progress("Refining the tattoo")
     try:
-        version = (identity("cyclegan"), implementation_id()) if study_generator else revision()
-        if not version:
-            raise FileNotFoundError(
-                "CycleGAN needs G_A_TPS_to_real.pth. The TPS photo is ready."
-            )
+        version = revision() or (identity("cyclegan"), implementation_id())
         result["Refined"] = refined(
             (body_hash, design_hash, part, placement),
             version,

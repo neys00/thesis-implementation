@@ -58,7 +58,10 @@ class RealismGenerator(nn.Module):
 
 
 def revision():
-    return CHECKPOINT.stat().st_mtime_ns if CHECKPOINT.is_file() else 0
+    for path in (CHECKPOINT, CHECKPOINT.with_name("state_last.pt")):
+        if path.is_file():
+            return f"{path.name}:{path.stat().st_mtime_ns}"
+    return None
 
 
 @cache_resource(show_spinner=False)
@@ -68,9 +71,11 @@ def generator(version, target):
             "Refinement requires weights/G_A_TPS_to_real.pth from the linked notebook."
         )
     model = RealismGenerator()
-    model.load_state_dict(
-        torch.load(CHECKPOINT, weights_only=True, map_location="cpu"), strict=True
-    )
+    filename = version.split(":", 1)[0]
+    state = torch.load(CHECKPOINT.with_name(filename), weights_only=True, map_location="cpu")
+    if filename == "state_last.pt":
+        state = state["G_A"]
+    model.load_state_dict(state, strict=True)
     return model.eval().requires_grad_(False).to(target)
 
 

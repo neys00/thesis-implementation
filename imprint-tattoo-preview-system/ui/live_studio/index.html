@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <style id="workspaceTokens"></style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
@@ -13,7 +14,7 @@
         button, input, summary { font: inherit; }
         button, summary { cursor: pointer; }
         button {
-            min-height: 44px;
+            min-height:var(--control-height);
             padding: 0 16px;
             border: 1px solid #686862;
             border-radius: 999px;
@@ -37,6 +38,10 @@
             border-color: #121212;
             font-weight: bold;
         }
+        #actionRow {display:flex;align-items:center;gap:12px}
+        #editPlacement {display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0}
+        #action.download {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+        #action.download::before {content:"";width:16px;height:16px;background:currentColor;mask:var(--glyph-download) center/contain no-repeat}
         #action:hover:enabled { background: #c9ee20; }
         #surface {
             position: relative;
@@ -84,7 +89,7 @@
             padding: 16px;
         }
         summary {
-            min-height: 44px;
+            min-height:var(--control-height);
             line-height: 44px;
             font-weight: bold;
             letter-spacing: .08em;
@@ -102,7 +107,7 @@
             width: 100%;
             min-width: 0;
             grid-column: 1 / -1;
-            min-height: 44px;
+            min-height:var(--control-height);
         }
         #axes { display: flex; gap: 12px; }
         #axes label { flex: 1; min-width: 0; }
@@ -147,7 +152,7 @@
         #surface{display:grid;grid-template-rows:auto minmax(0,1fr);background:#0c0c0d}
         #viewport{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:14px;background:#171717}
         #tools{position:static;flex-wrap:wrap;justify-content:flex-end;padding-bottom:8px}
-        #tools button{font:14px monospace;border-radius:8px}
+        #tools button{font:var(--label-type)}
         #empty small{color:#bbb;font:12px/1.5 monospace;margin:0 0 22px}
         #controls{padding:22px 24px 24px;color:#f7f5ee;--fill:#d9ff3f;--track:#454544}
         #controls:has(#reset:disabled){background:#676663;--fill:#cecdc8;--track:#878682}
@@ -194,8 +199,22 @@
         }
         button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #d9ff3f;outline-offset:2px}
         #surface:fullscreen{height:100vh;width:100vw}
-        #confirmHere{position:absolute;bottom:14px;right:14px;background:#d9ff3f;color:#111;border-radius:999px}
-        #tools button{border-radius:999px}
+        #confirmHere{position:absolute;top:12px;right:12px;background:#d9ff3f;color:#111;border-radius:999px}
+        #studioHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding-bottom:8px}
+        #studioHeader h2{margin:0;font:var(--section-type);text-transform:uppercase;letter-spacing:.1em}
+        #studioHeader .studio-title{display:flex;align-items:center;gap:8px}
+        #studioStatus{position:relative;width:9px;height:9px;border:1.5px solid #aaa;border-radius:50%;box-sizing:border-box}
+        #studioStatus.active{background:#d9ff3f;border-color:#d9ff3f}
+        #studioStatus span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        #studioHeader #tools{padding:0;margin-left:auto;max-width:100%}
+        #tools button{border-radius:var(--pill);display:grid;place-items:center}
+        #tools button:not(#zoom)::before{content:"";width:var(--icon-size);height:var(--icon-size);background:currentColor;mask:var(--tool-icon) center/contain no-repeat}
+        #undo{--tool-icon:var(--glyph-undo)}
+        #redo{--tool-icon:var(--glyph-redo)}
+        #minus{--tool-icon:var(--glyph-minus)}
+        #plus{--tool-icon:var(--glyph-plus)}
+        #full{--tool-icon:var(--glyph-full)}
+
         @font-face{font-family:Afacad;src:url('/app/static/AfacadFlux.ttf') format('truetype');font-weight:100 1000;font-display:swap}
         #empty strong{font:700 clamp(22px,5vw,30px)/1.15 Afacad,system-ui}
         #empty p{margin:8px 0 18px;color:#cbc9c1}
@@ -235,14 +254,17 @@
     </div>
 
     <div id="surface" hidden>
+        <header id="studioHeader">
+        <div class="studio-title"><h2>Placement studio</h2><span id="studioStatus" role="status"><span></span></span></div>
         <div id="tools">
-            <button id="undo" type="button" title="Undo last edit" aria-label="Undo last edit">↶</button>
-            <button id="redo" type="button" title="Redo last edit" aria-label="Redo last edit">↷</button>
-            <button id="minus" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+            <button id="undo" type="button" title="Undo last edit" aria-label="Undo last edit"></button>
+            <button id="redo" type="button" title="Redo last edit" aria-label="Redo last edit"></button>
+            <button id="minus" type="button" title="Zoom out" aria-label="Zoom out"></button>
             <button id="zoom" type="button" title="Reset canvas zoom" aria-label="Reset canvas zoom">100%</button>
-            <button id="plus" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-            <button id="full" type="button" title="Toggle full screen" aria-label="Toggle full screen">⛶</button>
+            <button id="plus" type="button" title="Zoom in" aria-label="Zoom in"></button>
+            <button id="full" type="button" title="Toggle full screen" aria-label="Toggle full screen"></button>
         </div>
+        </header>
         <div id="viewport">
         <canvas aria-label="Tattoo placement canvas. Use the adjustment fields or arrow keys for positioning." tabindex="0"></canvas>
         <button type="button" id="confirmHere" hidden>Confirm placement</button>
@@ -274,7 +296,14 @@
         </div>
     </details>
 
-    <button id="action" type="button" hidden></button>
+    <div id="actionRow" hidden>
+        <button id="action" type="button"></button>
+        <button id="editPlacement" type="button" title="Edit placement" aria-label="Edit placement" hidden>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <path d="m15 5 4 4M4 20l4-1L21 6a2.8 2.8 0 0 0-4-4L4 15z"/>
+            </svg>
+        </button>
+    </div>
 
     <script>
         "use strict";
@@ -784,6 +813,10 @@
             heightFrame = requestAnimationFrame(() => {
                 heightFrame = 0;
                 const height = Math.max(1, Math.ceil(document.body.getBoundingClientRect().height));
+                if (a.role === "controls" && !$("controls").open) {
+                    const slot = window.frameElement?.closest(".st-key-adjust_slot");
+                    slot?.style.setProperty("--adjust-closed-height", height + "px");
+                }
                 if (height !== lastHeight) {
                     lastHeight = height;
                     send("streamlit:setFrameHeight", { height });
@@ -840,7 +873,7 @@
         const phone = mediaQuery();
         const adaptControls = () => {
             if (a.role === "controls") {
-                $("controls").open = Boolean(a.edit && !phone.matches);
+                $("controls").open = false;
                 queueHeight();
             }
         };
@@ -854,7 +887,11 @@
                 old.download_id !== a.download_id || old.enabled !== a.enabled) pending = false;
             button.disabled = !a.enabled || a.phase === "running" || pending;
             button.textContent = a.intent === "confirm" ? "Confirm placement" : a.phase === "running" ? "Generating…"
-                : a.step === "result" ? "Download PNG" : "Generate preview";
+                : a.step === "result" ? "Download" : "Generate preview";
+            button.classList.toggle("download", a.step === "result");
+            $("editPlacement").hidden = a.step !== "result";
+            button.setAttribute("aria-label", a.step === "result" ? "Download PNG" : button.textContent);
+            $("editPlacement").disabled = button.disabled;
             const id = a.download_id ?? a.link;
             if (a.link && id !== downloaded) {
                 downloaded = id;
@@ -867,6 +904,12 @@
             }
         }
 
+        $("editPlacement").onclick = () => {
+            if (pending || a.step !== "result") return;
+            pending = true;
+            $("editPlacement").disabled = $("action").disabled = true;
+            emit("edit", {});
+        };
         $("action").onclick = () => {
             if (pending || !a.enabled || a.phase === "running") return;
             const state = readState();
@@ -879,6 +922,8 @@
         window.addEventListener("message", event => {
             if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
             if (!event.data.args || typeof event.data.args !== "object") return;
+            const tokens = document.getElementById("workspaceTokens");
+            if (event.data.args.tokens && tokens.textContent !== event.data.args.tokens) tokens.textContent = event.data.args.tokens;
             const old = a;
             a = { ...event.data.args };
             if (event.data.disabled) {
@@ -888,7 +933,7 @@
             const role = a.role;
             $("surface").hidden = role !== "canvas";
             $("controls").hidden = role !== "controls";
-            $("action").hidden = role !== "action";
+            $("actionRow").hidden = role !== "action";
             if (role !== "intro") {
                 $("splash").hidden = true;
                 clearTimeout(introTimer);
@@ -903,6 +948,10 @@
             const key = `imprint/${a.session ?? "default"}/${a.pair ?? "default"}`;
             connect(key);
             if (role === "canvas") {
+                const status = $("studioStatus");
+                status.classList.toggle("active", Boolean(a.edit));
+                status.title = [a.edit ? "Placement active" : "Placement inactive", a.stage].filter(Boolean).join(" - ");
+                status.firstElementChild.textContent = status.title;
                 $("confirmHere").hidden = !a.edit;
                 $("confirmHere").disabled = !a.part || !a.art;
                 $("confirmHere").onclick = () => emit("confirm", {placement:{...draft}});

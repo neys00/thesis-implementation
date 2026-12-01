@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <style id="workspaceTokens"></style>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -34,10 +35,10 @@
             --split: 50%;
             position: relative;
             width: 100%;
-            aspect-ratio: 1 / 1;
+            height: clamp(180px, 58vw, 370px);
             overflow: hidden;
             isolation: isolate;
-            border-radius: 18px;
+            border-radius:var(--card-radius);
             background: var(--surface);
             user-select: none;
             -webkit-user-select: none;
@@ -67,6 +68,13 @@
             z-index: 2;
             clip-path: inset(0 calc(100% - var(--split)) 0 0);
         }
+
+        .side-by-side {background:transparent}
+        .side-by-side img {width:calc(50% - 5px);border-radius:18px;background:var(--surface)}
+        .side-by-side #second {left:auto}
+        .side-by-side #first {clip-path:none}
+        .side-by-side .divider, .side-by-side #comparison {display:none}
+        .side-by-side + .labels span {text-align:center}
 
         .divider {
             position: absolute;
@@ -151,7 +159,7 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 12px;
+            gap:var(--space-3);
             margin-top: 10px;
             font-size: 11px;
         }
@@ -168,7 +176,7 @@
 
         @media (max-width: 480px) {
             .stage {
-                border-radius: 18px;
+                border-radius:var(--card-radius);
             }
 
             .handle {
@@ -327,6 +335,10 @@
             const data = event.data;
             const args = data.args || {};
 
+            stage.classList.toggle("side-by-side", args.mode === "Side by side");
+
+            const tokens = document.getElementById("workspaceTokens");
+            if (args.tokens && tokens.textContent !== args.tokens) tokens.textContent = args.tokens;
             const nextKey =
                 args.storage !== undefined &&
                 args.storage !== null

@@ -91,23 +91,12 @@ def picker(role):
                     badge = (
                         "Extraction failed" if s.extract.exception() else "✓ Extracted"
                     )
+                badge_class = ' class="extracting"' if badge.startswith("Extracting") else ""
                 slot.html(
-                    f'<div class="receipt"><img src="{uri(photo.rgb, True)}" alt=""><div><b>{escape(item["name"])}</b><small>{len(item["data"]) / 1048576:.2f} MB · {w}×{h}</small><span>{badge}</span></div></div>'
+                    f'<div class="receipt"><img src="{uri(photo.rgb, True)}" alt=""><div><b title="{escape(item["name"])}">{escape(item["name"])}</b><small>{len(item["data"]) / 1048576:.2f} MB · {w}×{h}</small><span{badge_class} role="status">{badge}</span></div></div>'
                 )
 
-            pending = not body and not s.extract.done()
             receipt()
-            if pending:
-                future = s.extract
-                delivered = [False]
-
-                @st.fragment(run_every=0.5)
-                def finish_receipt():
-                    if not delivered[0] and future.done():
-                        delivered[0] = True
-                        receipt()
-
-                finish_receipt()
             st.button(
                 "×",
                 key="remove_" + role,
@@ -167,7 +156,7 @@ def picker(role):
                 )
             )
             if item:
-                st.html('<div class="replace-face">↥ &nbsp; Replace</div>')
+                st.html('<div class="replace-face">Replace</div>')
             else:
                 helper = (
                     "JPG, PNG or WebP · up to 16 MB"
