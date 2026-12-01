@@ -35,12 +35,30 @@ if not s.get("opened"):
             st.rerun()
     st.stop()
 
+page = st.query_params.get("page", "studio")
+if page == "about":
+    from ui.about import about_page
+
+    heading(active="about", include_masthead=False)
+    event = about_page(dark=s.dark_mode, key="about-page", default=None)
+    footer()
+    if (
+        event
+        and event.get("action") == "navigate"
+        and event.get("page") == "studio"
+        and event.get("id") != s.get("last_page_navigation")
+    ):
+        s.last_page_navigation = event["id"]
+        st.query_params["page"] = "studio"
+        st.rerun()
+    st.stop()
+
 from pipeline.studio_render import workers, cropped_art, generate, full_export, placed_composite
 from ui.studio_inputs import picker, invalidate
 from ui.studio_media import comparison_slider
 
 pool = workers()
-heading()
+heading(active="studio")
 
 
 @st.fragment(run_every=0.5 if s.get("job") else None)
@@ -76,6 +94,7 @@ def workspace():
     job = s.get("job")
     output = s.get("rendered")
     confirmed = s.get("confirmed_placement")
+    comparison_ready = bool(confirmed or output)
     pending_art = bool(design and not s.extract.done())
     extracted = bool(design and not pending_art and not s.extract.exception())
     can_place = bool(body and s.part and extracted and s.step == "place")
@@ -99,8 +118,12 @@ def workspace():
             if output:
                 raw = uri(output[0].get("Refined", output[0]["TPS"]))
             elif confirmed:
-                _, _, (left, top, right, bottom), full = s.placed
-                raw = uri(full[top:bottom, left:right])
+                original, _, (left, top, right, bottom), composite = s.placed
+                placed_images = {
+                    "Original": original[top:bottom, left:right],
+                    "TPS": composite[top:bottom, left:right],
+                }
+                raw = uri(placed_images["TPS"])
                 common["placing"] = False
             with st.container(key="placement_surface"):
                 decision = live(role="canvas", stage=stage, photo=raw, art=art, part=s.part, **common, key="surface", default=None)
@@ -132,12 +155,15 @@ def workspace():
                 st.header("Results")
                 mode = st.radio(
                     "Comparison", ["Side by side", "Slider"], horizontal=True,
+                    index=1 if comparison_ready else 0,
                     key="comparison_mode", label_visibility="collapsed", width="stretch",
-                    disabled=not (confirmed or output),
+                    disabled=not comparison_ready,
                 )
-                if not output:
-                    hint = "Awaiting images" if not body or not design else "Generating…" if job else "Awaiting preview"
-                    st.html('<div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
+                viewer = st.container(key="result_viewer")
+                if not comparison_ready:
+                    hint = "Awaiting images" if not body or not design else "Awaiting preview"
+                    with viewer:
+                        st.html('<div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
                 activity()
                 if s.get("issue"):
                     st.error(s.issue)
@@ -149,8 +175,6 @@ def workspace():
                     if warn:
                         st.caption(warn)
                     names = list(imgs)
-                    labels = {"Original": "Original photo", "TPS": "Composite (Warped)", "Refined": "Refined (CycleGAN)"}
-                    viewer = st.container()
                     choice = st.radio(
                         "Download",
                         names[1:],
@@ -158,10 +182,13 @@ def workspace():
                         key="output_choice",
                         format_func={"TPS": "Composite", "Refined": "Refined"}.get,
                     )
+                if comparison_ready:
+                    images = imgs if output else placed_images
                     reference = "TPS" if choice == "Refined" else "Original"
+                    labels = {"Original": "Original photo", "TPS": "Composite (Warped)", "Refined": "Refined (CycleGAN)"}
                     with viewer:
                         comparison_slider(
-                            first=uri(imgs[reference]), second=uri(imgs[choice]),
+                            first=uri(images[reference]), second=uri(images[choice]),
                             left=labels[reference], right=labels[choice], mode=mode,
                             storage=pair, dark=s.dark_mode, key="wipe-" + pair, default=None,
                         )
@@ -246,16 +273,4 @@ def workspace():
 
 
 workspace()
-with st.container(key="research_panel"):
-    with st.container(key="research_section"):
-        st.html('<span id="research"></span>')
-        st.markdown(
-            "**Research** · U-Net extraction, thin-plate spline placement and mask-limited CycleGAN refinement. "
-            "[TPS-to-real notebook](https://colab.research.google.com/drive/1C42TupBHuGhjacDJWMa680EKp2cJ5b6o)"
-        )
-    with st.container(key="about_section"):
-        st.html('<span id="about"></span>')
-        st.write(
-            "IMPRINT previews tattoo placement on your own photograph. Processing runs on this computer."
-        )
 footer()

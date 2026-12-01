@@ -8,48 +8,48 @@
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            font: 14px/1.4 Consolas, monospace;
-            color: #f7f5ee;
+            font: var(--body-type);
+            color: var(--white);
         }
         button, input, summary { font: inherit; }
         button, summary { cursor: pointer; }
         button {
             min-height:var(--control-height);
-            padding: 0 16px;
-            border: 1px solid #686862;
-            border-radius: 999px;
-            background: #222;
-            color: white;
-            transition: background .18s, transform .18s;
+            padding: var(--button-padding);
+            border: 1px solid var(--canvas-border);
+            border-radius: var(--pill-radius);
+            background: var(--canvas-panel);
+            color: var(--white);
+            transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
         }
-        button:hover:enabled { background: #383833; }
+        button:hover:enabled { background: color-mix(in srgb, var(--canvas-panel) 75%, var(--white)); }
         button:active:enabled { transform: scale(.97); }
         button:focus-visible, summary:focus-visible,
         input:focus-visible, canvas:focus-visible {
-            outline: 3px solid #a2bc20;
+            outline: var(--focus-outline);
             outline-offset: 2px;
         }
         button:disabled { opacity: .55; cursor: default; }
         [hidden] { display: none !important; }
         #action {
             width: 100%;
-            background: #d9ff3f;
-            color: #0c0c0d;
-            border-color: #121212;
+            background: var(--lime);
+            color: var(--black);
+            border-color: var(--black);
             font-weight: bold;
         }
-        #actionRow {display:flex;align-items:center;gap:12px}
-        #editPlacement {display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0}
-        #action.download {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+        #actionRow {display:flex;align-items:center;gap:var(--space-3)}
+        #editPlacement {display:grid;place-items:center;width:var(--control-height);height:var(--control-height);flex:none;padding:0}
+        #action {display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)}
         #action.download::before {content:"";width:16px;height:16px;background:currentColor;mask:var(--glyph-download) center/contain no-repeat}
-        #action:hover:enabled { background: #c9ee20; }
+        #action:hover:enabled { background: color-mix(in srgb, var(--lime) 80%, var(--black)); }
         #surface {
             position: relative;
             height: var(--canvas-height, clamp(310px, 75vw, 720px));
-            min-height: 310px;
-            border-radius: 16px;
+            min-height: 0;
+            border-radius: var(--thumb-radius);
             overflow: hidden;
-            background: #181819;
+            background: var(--canvas-surface);
             isolation: isolate;
         }
         canvas {
@@ -65,11 +65,10 @@
             display: grid;
             place-content: center;
             text-align: center;
-            color: #eee;
+            color: var(--white);
             padding: 24px;
             pointer-events: none;
         }
-        #empty strong { font: 600 24px system-ui; }
         #tools {
             position: absolute;
             right: 8px;
@@ -78,15 +77,26 @@
             gap: 4px;
         }
         #tools button {
-            background: #191919eb;
-            width: 44px;
+            background: var(--canvas-background);
+            width: var(--control-height);
             padding: 0;
             font-size: 18px;
         }
+        #tools #photoMode {
+            width: auto;
+            padding-inline: 12px;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        #tools #photoMode[aria-pressed="true"] {
+            background: var(--lime);
+            color: var(--black);
+            border-color: var(--lime);
+        }
         details {
-            background: #151515;
-            border-radius: 18px;
-            padding: 16px;
+            background: var(--canvas-surface);
+            border-radius: var(--card-radius);
+            padding: var(--space-4);
         }
         summary {
             min-height:var(--control-height);
@@ -103,7 +113,7 @@
             text-transform: uppercase;
         }
         input {
-            accent-color: #d9ff3f;
+            accent-color: var(--lime);
             width: 100%;
             min-width: 0;
             grid-column: 1 / -1;
@@ -112,17 +122,17 @@
         #axes { display: flex; gap: 12px; }
         #axes label { flex: 1; min-width: 0; }
         input[type="number"] {
-            background: #292929;
-            color: white;
-            border: 1px solid #888;
-            border-radius: 8px;
-            padding: 6px;
+            background: var(--canvas-input);
+            color: var(--white);
+            border: 1px solid var(--canvas-border);
+            border-radius: var(--control-radius);
+            padding: var(--space-2);
         }
-        .note { color: #ccc; font-size: 12px; }
+        .note { color: var(--canvas-muted); font: var(--support-type); }
         #splash {
             position: relative;
             height: var(--intro-height, clamp(310px, 75vw, 720px));
-            background: #0c0c0d;
+            background: var(--canvas-background);
             display: grid;
             place-items: center;
             overflow: hidden;
@@ -133,37 +143,37 @@
         #splash #skip{opacity:0}
         #splash:hover #skip,#splash #skip:focus-visible{opacity:1}
 
-        #surface {height:100dvh;background:#171717;border-radius:14px}
-        #viewport::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:3px solid #d9ff3f;mask:linear-gradient(black,black) top left/42px 42px,linear-gradient(black,black) top right/42px 42px,linear-gradient(black,black) bottom left/42px 42px,linear-gradient(black,black) bottom right/42px 42px;mask-repeat:no-repeat}
+        #surface {height:100dvh;background:var(--canvas-background);border-radius:var(--thumb-radius)}
+        #viewport::after {content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:3px solid var(--lime);mask:linear-gradient(black,black) top left/42px 42px,linear-gradient(black,black) top right/42px 42px,linear-gradient(black,black) bottom left/42px 42px,linear-gradient(black,black) bottom right/42px 42px;mask-repeat:no-repeat}
         #viewport:has(#empty:not([hidden]))::before{content:"";position:absolute;inset:14% 22%;pointer-events:none;background:linear-gradient(#777,#777) left 5px top/1px 11px,linear-gradient(#777,#777) left top 5px/11px 1px,linear-gradient(#777,#777) right 5px top/1px 11px,linear-gradient(#777,#777) right top 5px/11px 1px,linear-gradient(#777,#777) left 5px bottom/1px 11px,linear-gradient(#777,#777) left bottom 5px/11px 1px,linear-gradient(#777,#777) right 5px bottom/1px 11px,linear-gradient(#777,#777) right bottom 5px/11px 1px;background-repeat:no-repeat}
-        #empty::before {content:"↑";display:grid;place-items:center;margin:0 auto 32px;width:64px;height:64px;border-radius:50%;background:#d9ff3f;color:#101010;outline:1px solid #d9ff3f;outline-offset:14px;font:32px system-ui}
-        #empty strong {font:750 clamp(20px,5vw,29px) system-ui}
-        #empty p {font:13px/1.5 monospace}
-        #browse {justify-self:center;pointer-events:auto;background:#d9ff3f;color:#111;padding-inline:24px}
-        details {border-radius:28px;padding:20px 24px;background:#0c0c0d}
-        details:has(input:disabled){background:#646360}
-        summary,#action,#browse {font-family:monospace;text-transform:uppercase;letter-spacing:.09em}
+        #empty::before {content:"↑";display:grid;place-items:center;margin:0 auto 32px;width:64px;height:64px;border-radius:50%;background:var(--lime);color:var(--black);outline:1px solid var(--lime);outline-offset:14px;font:32px/1 var(--sans)}
+        #empty strong {font:var(--empty-state-type)}
+        #empty p {font:var(--support-type)}
+        #browse {justify-self:center;pointer-events:auto;background:var(--lime);color:var(--black)}
+        details {border-radius:var(--panel-radius);padding:var(--space-5) var(--space-6);background:var(--canvas-background)}
+        details:has(input:disabled){background:var(--canvas-disabled)}
+        summary,#action,#browse {font-family:var(--mono);text-transform:uppercase;letter-spacing:.09em}
         #skip { position: absolute; bottom: max(24px,5%); right: max(24px,5%); z-index:2 }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; }
         }
     </style>
     <style>
-        #surface{display:grid;grid-template-rows:auto minmax(0,1fr);background:#0c0c0d}
-        #viewport{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:14px;background:#171717}
+        #surface{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--canvas-background)}
+        #viewport{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:var(--thumb-radius);background:var(--canvas-surface)}
         #tools{position:static;flex-wrap:wrap;justify-content:flex-end;padding-bottom:8px}
         #tools button{font:var(--label-type)}
-        #empty small{color:#bbb;font:12px/1.5 monospace;margin:0 0 22px}
-        #controls{padding:22px 24px 24px;color:#f7f5ee;--fill:#d9ff3f;--track:#454544}
-        #controls:has(#reset:disabled){background:#676663;--fill:#cecdc8;--track:#878682}
-        #controls summary{display:flex;align-items:center;justify-content:space-between;min-height:32px;line-height:1.4;list-style:none;font-size:15px;letter-spacing:.13em}
+        #empty small{color:var(--canvas-muted);font:var(--support-type);margin:0 0 22px}
+        #controls{padding:0;color:var(--white);--fill:var(--lime);--track:var(--canvas-track)}
+        #controls:has(#reset:disabled){background:var(--canvas-disabled);--fill:var(--canvas-disabled-fill);--track:var(--canvas-disabled-track)}
+        #controls summary{display:flex;align-items:center;justify-content:space-between;min-height:calc(var(--control-height) + var(--space-4));padding:var(--button-padding);font:var(--section-type);list-style:none;letter-spacing:.13em}
         #controls summary::-webkit-details-marker{display:none}
         #controls:not([open]) summary::after{content:"+"}
         #controls[open] summary::after{content:"−"}
         #controls summary i{width:11px;height:13px;display:none;background:currentColor;mask:url('/app/static/panel-icons/lock.png') center/contain no-repeat}
         #controls[open]:has(#reset:disabled) summary i{display:block}
         #controls[open]:has(#reset:disabled) summary::after{display:none}
-        #controls label{font:11px/16px Consolas,monospace;letter-spacing:.1em}
+        #controls label{font:var(--label-type);letter-spacing:.1em}
         #controls>label{margin-top:5px}
         #controls input[type=range]{appearance:none;margin:0;min-height:20px;height:20px;background:transparent;cursor:pointer}
         #controls input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--fill) var(--progress),var(--track) var(--progress))}
@@ -172,51 +182,47 @@
         #controls input[type=range]::-moz-range-track{height:4px;background:var(--track)}
         #controls input[type=range]::-moz-range-progress{height:4px;background:var(--fill)}
         #controls input[type=range]:disabled::-moz-range-thumb{opacity:0}
-        #controls:has(#reset:disabled) label{color:#e2e1db}
+        #controls:has(#reset:disabled) label{color:var(--white)}
         #controls #axes{margin-top:12px}
         #axes label{position:relative}
         #axes label::after{content:"px";position:absolute;bottom:11px;right:12px;text-transform:none;pointer-events:none}
-        #controls #axes input{height:40px;min-height:40px;margin-top:3px;padding:0 30px 0 12px;color:inherit;background:transparent;border:1px solid var(--track);font:12px Consolas,monospace;appearance:textfield}
+        #controls #axes input{height:40px;min-height:40px;margin-top:3px;padding:0 30px 0 12px;color:inherit;background:transparent;border:1px solid var(--track);font:var(--support-type);appearance:textfield}
         #axes input::-webkit-inner-spin-button{appearance:none}
-        #reset{width:100%;margin-top:16px;border-radius:12px;font:12px monospace;letter-spacing:.035em}
-        #reset:disabled{display:flex;align-items:center;justify-content:center;gap:7px;background:#f3f1e9;color:#66655f;border:0;opacity:1}
+        #reset{width:100%;margin-top:16px;border-radius:var(--control-radius);font:var(--button-type);letter-spacing:.035em}
+        #reset:disabled{display:flex;align-items:center;justify-content:center;gap:var(--space-2);background:var(--disabled-button-background);color:var(--disabled-button-text);border:0;opacity:1}
         #reset:disabled::before,#action:disabled::before{content:"";display:inline-block;width:10px;height:12px;background:currentColor;mask:url('/app/static/panel-icons/lock.png') center/contain no-repeat}
-        #action:disabled::before{margin-right:8px}
-        #action:disabled{background:#edfaa7;color:#6d705a;opacity:1;border-color:transparent}
-        #controls:has(#reset:disabled){padding:16px clamp(16px,4vw,28px);border-radius:20px}
-        #controls[open]:has(#reset:disabled){padding-block:24px 28px}
+        #action:disabled{background:var(--idle-action);color:var(--idle-text);opacity:1;border-color:transparent}
+        #controls:has(#reset:disabled){border-radius:var(--card-radius)}
         #controls:has(#reset:disabled)>label{margin-top:12px}
         #controls:has(#reset:disabled) #axes{margin-top:12px}
         #controls:has(#reset:disabled) #reset{margin-top:14px}
         #controls:has(#reset:disabled) #axes input{height:36px;min-height:36px}
-        #controls:has(#reset:disabled) #reset{min-height:40px}
-        .adjust-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px 16px;padding-top:12px}
+        .adjust-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3) var(--space-4);padding:var(--space-2) var(--space-4) var(--space-4)}
         #controls .adjust-fields>*{min-width:0;margin:0}
-        #controls .adjust-fields #reset{margin:0;white-space:normal;height:auto;padding:9px 14px}
+        #controls .adjust-fields #reset{margin:0;white-space:normal;height:auto}
         @media(min-width:540px){
             .adjust-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
             .adjust-fields #axes,.adjust-fields #reset{grid-column:1/-1}
         }
-        button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #d9ff3f;outline-offset:2px}
+        button:focus-visible,input:focus-visible,summary:focus-visible{outline:var(--focus-outline);outline-offset:2px}
         #surface:fullscreen{height:100vh;width:100vw}
-        #confirmHere{position:absolute;top:12px;right:12px;background:#d9ff3f;color:#111;border-radius:999px}
+        #confirmHere{position:absolute;top:12px;right:12px;background:var(--lime);color:var(--black);border-radius:var(--pill-radius)}
         #studioHeader{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding-bottom:8px}
         #studioHeader h2{margin:0;font:var(--section-type);text-transform:uppercase;letter-spacing:.1em}
         #studioHeader .studio-title{display:flex;align-items:center;gap:8px}
-        #studioStatus{position:relative;width:9px;height:9px;border:1.5px solid #aaa;border-radius:50%;box-sizing:border-box}
-        #studioStatus.active{background:#d9ff3f;border-color:#d9ff3f}
+        #studioStatus{position:relative;width:9px;height:9px;border:1.5px solid var(--canvas-muted);border-radius:50%;box-sizing:border-box}
+        #studioStatus.active{background:var(--lime);border-color:var(--lime)}
         #studioStatus span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         #studioHeader #tools{padding:0;margin-left:auto;max-width:100%}
         #tools button{border-radius:var(--pill);display:grid;place-items:center}
-        #tools button:not(#zoom)::before{content:"";width:var(--icon-size);height:var(--icon-size);background:currentColor;mask:var(--tool-icon) center/contain no-repeat}
+        #tools button:not(#zoom):not(#photoMode)::before{content:"";width:var(--icon-size);height:var(--icon-size);background:currentColor;mask:var(--tool-icon) center/contain no-repeat}
         #undo{--tool-icon:var(--glyph-undo)}
         #redo{--tool-icon:var(--glyph-redo)}
         #minus{--tool-icon:var(--glyph-minus)}
         #plus{--tool-icon:var(--glyph-plus)}
         #full{--tool-icon:var(--glyph-full)}
 
-        @font-face{font-family:Afacad;src:url('/app/static/AfacadFlux.ttf') format('truetype');font-weight:100 1000;font-display:swap}
-        #empty strong{font:700 clamp(22px,5vw,30px)/1.15 Afacad,system-ui}
+        @font-face{font-family:"Afacad Flux";src:url('/app/static/AfacadFlux.ttf') format('truetype');font-weight:100 1000;font-display:swap}
         #empty p{margin:8px 0 18px;color:#cbc9c1}
         @media(max-width:540px),(max-height:370px){
             #viewport:has(#empty:not([hidden]))::before{display:none}
@@ -236,7 +242,7 @@
                 </g>
                 <image id="intro-symbol" x="343.33" y="116.67" width="276.67" height="263.33"/>
                 <image id="intro-wordmark" x="396" y="401" width="170" height="38"/>
-                <text x="480" y="475" text-anchor="middle" font-family="Afacad,sans-serif" font-size="13" fill="#a4a098">Your next mark starts here.</text>
+                <text x="480" y="475" text-anchor="middle" font-family="Afacad Flux,sans-serif" font-size="13" fill="#a4a098">Your next mark starts here.</text>
                 <g font-family="monospace" font-size="6" letter-spacing=".65">
                     <text x="373" y="539" fill="#aaa69d">PREPARING THE STUDIO</text>
                     <text id="ink-percent" x="587" y="539" text-anchor="end" fill="#d9ff3f">0%</text>
@@ -259,6 +265,7 @@
         <div id="tools">
             <button id="undo" type="button" title="Undo last edit" aria-label="Undo last edit"></button>
             <button id="redo" type="button" title="Redo last edit" aria-label="Redo last edit"></button>
+            <button id="photoMode" type="button" aria-pressed="false" title="Drag to reposition the body photo">Move photo</button>
             <button id="minus" type="button" title="Zoom out" aria-label="Zoom out"></button>
             <button id="zoom" type="button" title="Reset canvas zoom" aria-label="Reset canvas zoom">100%</button>
             <button id="plus" type="button" title="Zoom in" aria-label="Zoom in"></button>
@@ -266,7 +273,7 @@
         </div>
         </header>
         <div id="viewport">
-        <canvas aria-label="Tattoo placement canvas. Use the adjustment fields or arrow keys for positioning." tabindex="0"></canvas>
+        <canvas aria-label="Drag the photo to reframe it and drag the tattoo to position it. Use the adjustment fields or arrow keys for fine placement." tabindex="0"></canvas>
         <button type="button" id="confirmHere" hidden>Confirm placement</button>
         <div id="empty">
             <strong>Your photo appears here</strong>
@@ -328,6 +335,9 @@
         let photoSource = "";
         let artSource = "";
         let rect = null;
+        let photoFrame = { x: 0, y: 0 };
+        let movePhoto = false;
+        let tattooBounds = null;
         let handles = [];
         let gesture = null;
         let pinch = null;
@@ -398,6 +408,20 @@
         function parse(key, fallback) {
             try { return JSON.parse(getStored(key)) ?? fallback; }
             catch { return fallback; }
+        }
+
+        function restorePhotoFrame() {
+            const saved = parse(`${pair}/frame`, {});
+            photoFrame = {
+                x: clamp(finite(saved.x, 0), -1, 1),
+                y: clamp(finite(saved.y, 0), -1, 1)
+            };
+            scale = clamp(finite(saved.scale, 1), 1, 3);
+        }
+
+        function savePhotoFrame() {
+            if (!pair) return;
+            setStored(`${pair}/frame`, JSON.stringify({ ...photoFrame, scale }));
         }
 
         function readState() {
@@ -491,6 +515,8 @@
             channel = assets = null;
             pair = nextPair;
             scale = 1;
+            photoFrame = { x: 0, y: 0 };
+            restorePhotoFrame();
             pending = false;
             downloaded = null;
             photo = art = null;
@@ -560,9 +586,16 @@
                         ? `${draft[key]}°` : `${Math.round(draft[key] * 100)}%`;
                 }
             }
+            if (!a.edit) movePhoto = false;
+            $("photoMode").disabled = !a.edit;
+            $("photoMode").setAttribute("aria-pressed", String(movePhoto));
+            $("photoMode").textContent = movePhoto ? "Place tattoo" : "Move photo";
             $("undo").disabled = !a.edit || !undo.length;
             $("redo").disabled = !a.edit || !redo.length;
-            for (const id of ["minus","zoom","plus","full"]) $(id).disabled = !a.photo;
+            $("minus").disabled = !a.photo || scale <= 1;
+            $("zoom").disabled = !a.photo || (scale === 1 && photoFrame.x === 0 && photoFrame.y === 0);
+            $("plus").disabled = !a.photo || scale >= 3;
+            $("full").disabled = !a.photo;
             $("reset").disabled = !a.edit;
             $("reset").textContent = a.edit ? "Reset placement" : a.confirmed ? "Placement confirmed" : a.pair && !a.pair.includes("-") ? "Return to placement to adjust" : "Add both images to adjust placement";
             queueDraw();
@@ -572,11 +605,18 @@
         $("redo").onclick = () => history("redo");
         $("zoom").onclick = () => {
             scale = 1;
-            queueDraw();
+            photoFrame = { x: 0, y: 0 };
+            savePhotoFrame();
+            sync();
         };
 
-        $("minus").onclick = () => {scale = Math.max(.5,scale-.25);queueDraw();};
-        $("plus").onclick = () => {scale = Math.min(3,scale+.25);queueDraw();};
+        $("minus").onclick = () => {scale = Math.max(1,scale-.25);savePhotoFrame();sync();};
+        $("plus").onclick = () => {scale = Math.min(3,scale+.25);savePhotoFrame();sync();};
+        $("photoMode").onclick = () => {
+            if (!a.edit) return;
+            movePhoto = !movePhoto;
+            sync();
+        };
         $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("surface").requestFullscreen();
         $("reset").onclick = () => {if (a.edit) {checkpoint();draft=initial();publish();sync();}};
         for (const key of inputs) {
@@ -660,6 +700,7 @@
 
         function draw() {
             rect = null;
+            tattooBounds = null;
             handles = [];
             if (a.role !== "canvas" || !ctx) return;
             const W = canvas.clientWidth;
@@ -673,10 +714,16 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, W, H);
             if (!photo?.complete || !photo.naturalWidth) return;
-            const f = Math.min(W / photo.naturalWidth, H / photo.naturalHeight) * scale;
+            const f = Math.max(W / photo.naturalWidth, H / photo.naturalHeight) * scale;
             const w = photo.naturalWidth * f;
             const h = photo.naturalHeight * f;
-            rect = { x: (W - w) / 2, y: (H - h) / 2, w, h };
+            const maxPanX = Math.max(0, (w - W) / 2);
+            const maxPanY = Math.max(0, (h - H) / 2);
+            rect = {
+                x: (W - w) / 2 + photoFrame.x * maxPanX,
+                y: (H - h) / 2 + photoFrame.y * maxPanY,
+                w, h
+            };
             ctx.drawImage(photo, rect.x, rect.y, w, h);
             $("zoom").textContent = `${Math.round(scale*100)}%`;
             $("zoom").title = "Reset canvas zoom";
@@ -688,6 +735,7 @@
             const cx = rect.x + w * draft.x;
             const cy = rect.y + h * draft.y;
             const theta = draft.angle * Math.PI / 180;
+            tattooBounds = { cx, cy, w: aw, h: ah, theta };
 
             ctx.save();
             ctx.beginPath();
@@ -726,6 +774,17 @@
             return [event.clientX - bounds.left, event.clientY - bounds.top];
         }
 
+        function overTattoo(p) {
+            if (!tattooBounds) return false;
+            const dx = p[0] - tattooBounds.cx;
+            const dy = p[1] - tattooBounds.cy;
+            const cos = Math.cos(tattooBounds.theta);
+            const sin = Math.sin(tattooBounds.theta);
+            const x = dx * cos + dy * sin;
+            const y = -dx * sin + dy * cos;
+            return Math.abs(x) <= tattooBounds.w / 2 && Math.abs(y) <= tattooBounds.h / 2;
+        }
+
         canvas.addEventListener("pointerdown", event => {
             if (!rect || !a.edit || (event.pointerType === "mouse" && event.button !== 0)) return;
             if (touches.size >= 2) return;
@@ -737,9 +796,13 @@
                 gesture = null;
                 return;
             }
-            if (!a.placing || !art?.naturalWidth) return;
-            const mode = handles.find(handle => distance(handle, p) <= 22)?.[2] || "move";
-            gesture = { id: event.pointerId, p, mode, start: { ...draft }, changed: false };
+            const handle = handles.find(item => distance(item, p) <= 22);
+            const mode = movePhoto || (!handle && !overTattoo(p))
+                ? "photo" : handle?.[2] || "move";
+            gesture = {
+                id: event.pointerId, p, mode, start: { ...draft },
+                photoStart: { ...photoFrame }, changed: false
+            };
         });
 
         canvas.addEventListener("pointermove", event => {
@@ -753,6 +816,17 @@
             }
             if (!gesture || gesture.id !== event.pointerId) return;
             const { start, mode } = gesture;
+            if (mode === "photo") {
+                const maxX = Math.max(0, (rect.w - canvas.clientWidth) / 2);
+                const maxY = Math.max(0, (rect.h - canvas.clientHeight) / 2);
+                photoFrame = {
+                    x: maxX ? clamp(gesture.photoStart.x + (p[0] - gesture.p[0]) / maxX, -1, 1) : 0,
+                    y: maxY ? clamp(gesture.photoStart.y + (p[1] - gesture.p[1]) / maxY, -1, 1) : 0
+                };
+                gesture.changed = true;
+                queueDraw();
+                return;
+            }
             const center = [rect.x + rect.w * start.x, rect.y + rect.h * start.y];
             const next = { ...start };
             if (mode === "move") {
@@ -778,8 +852,16 @@
         function endPointer(event) {
             if (!touches.has(event.pointerId)) return;
             touches.delete(event.pointerId);
-            if (gesture?.id === event.pointerId) gesture = null;
-            if (touches.size < 2) pinch = null;
+            let saveFrame = false;
+            if (gesture?.id === event.pointerId) {
+                saveFrame = gesture.mode === "photo" && gesture.changed;
+                gesture = null;
+            }
+            if (touches.size < 2 && pinch) {
+                pinch = null;
+                saveFrame = true;
+            }
+            if (saveFrame) savePhotoFrame();
         }
 
         for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -835,14 +917,13 @@
         function startIntro() {
             if (introStarted || introFinished) return;
             introStarted = true;
-            const seenKey = "imprint.intro.ink.completed";
-            if (!a.replay && (getStored(seenKey) || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                 finishIntro();
                 return;
             }
             $("splash").hidden = false;
             parent.document.documentElement.classList.add("imprint-introducing");
-            const complete = () => {setStored(seenKey, "1");finishIntro();};
+            const complete = finishIntro;
             $("skip").onclick = complete;
             const mark = "data:image/svg+xml;base64," + a.wordmark;
             $("intro-wordmark").setAttribute("href", mark);
@@ -852,8 +933,8 @@
             const start = performance.now();
             function animate(now) {
                 if (introFinished) return;
-                const frame = (now - start) * .03;
-                const progress = Math.min(1, frame <= 33 ? frame * .0206 : .68 + (frame-33)*.32/21);
+                const frame = Math.max(0, (now - start) * .03);
+                const progress = clamp(frame <= 33 ? frame * .0206 : .68 + (frame-33)*.32/21, 0, 1);
                 $("ink-progress").setAttribute("width", 214*progress);
                 $("ink-percent").textContent = Math.round(100*progress) + "%";
                 $("ink-content").style.opacity = 1 - Math.min(1, Math.max(0,(frame-59)/9));

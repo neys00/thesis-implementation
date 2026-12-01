@@ -11,34 +11,31 @@
         }
 
         :root {
-            --accent: #dcff36;
-            --text: #151515;
-            --surface: #242424;
+            --accent: var(--lime);
+            --surface: var(--canvas-panel);
         }
 
         body {
             margin: 0;
             padding: 0;
             color: var(--text);
-            font: 12px/1.45 Consolas, monospace;
-        }
-
-        body.dark {
-            --text: #f3f1e8;
+            font: var(--support-type);
         }
 
         main {
             width: 100%;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) auto;
         }
 
         .stage {
             --split: 50%;
             position: relative;
             width: 100%;
-            height: clamp(180px, 58vw, 370px);
             overflow: hidden;
             isolation: isolate;
-            border-radius:var(--card-radius);
+            border-radius: var(--card-radius);
             background: var(--surface);
             user-select: none;
             -webkit-user-select: none;
@@ -70,7 +67,7 @@
         }
 
         .side-by-side {background:transparent}
-        .side-by-side img {width:calc(50% - 5px);border-radius:18px;background:var(--surface)}
+        .side-by-side img {width:calc(50% - 5px);border-radius:var(--thumb-radius);background:var(--surface)}
         .side-by-side #second {left:auto}
         .side-by-side #first {clip-path:none}
         .side-by-side .divider, .side-by-side #comparison {display:none}
@@ -98,11 +95,10 @@
             justify-content: center;
             width: 34px;
             height: 34px;
-            border: 1px solid #151515;
+            border: 1px solid var(--black);
             border-radius: 50%;
-            color: #151515;
+            color: var(--black);
             background: var(--accent);
-            box-shadow: 0 2px 12px #00000040;
         }
 
         .handle svg {
@@ -143,7 +139,7 @@
         }
 
         .stage:focus-within {
-            outline: 2px solid var(--accent);
+            outline: var(--focus-outline);
             outline-offset: -3px;
         }
 
@@ -161,7 +157,7 @@
             align-items: flex-start;
             gap:var(--space-3);
             margin-top: 10px;
-            font-size: 11px;
+            font: var(--label-type);
         }
 
         .labels span {
@@ -176,16 +172,7 @@
 
         @media (max-width: 480px) {
             .stage {
-                border-radius:var(--card-radius);
-            }
-
-            .handle {
-                width: 30px;
-                height: 30px;
-            }
-
-            .labels {
-                font-size: 10px;
+                border-radius: var(--card-radius);
             }
         }
     </style>
@@ -237,10 +224,8 @@
         const el = id => document.getElementById(id);
         const stage = el("stage");
         const slider = el("comparison");
-        const main = el("main");
 
         let storageKey = null;
-        let lastHeight = -1;
 
         function send(type, fields = {}) {
             window.parent.postMessage(
@@ -312,17 +297,6 @@
             }
         }
 
-        function updateFrameHeight() {
-            const height = Math.ceil(
-                main.getBoundingClientRect().height
-            ) + 2;
-
-            if (height !== lastHeight) {
-                lastHeight = height;
-                send("setFrameHeight", { height });
-            }
-        }
-
         window.addEventListener("message", event => {
             if (
                 event.source !== window.parent ||
@@ -370,22 +344,10 @@
             stage.classList.toggle("disabled", slider.disabled);
 
             updateSlider(false);
-            requestAnimationFrame(updateFrameHeight);
         });
-
-        if (typeof ResizeObserver !== "undefined") {
-            const observer = new ResizeObserver(() => {
-                requestAnimationFrame(updateFrameHeight);
-            });
-
-            observer.observe(main);
-        }
-
-        window.addEventListener("resize", updateFrameHeight);
 
         send("componentReady", { apiVersion: 1 });
         updateSlider(false);
-        requestAnimationFrame(updateFrameHeight);
     </script>
 </body>
 </html>

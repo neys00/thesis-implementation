@@ -139,41 +139,51 @@ def geometry(body_hash, design_hash, part, x, y, size, angle, _body, _ink):
     return base, warped, (left, t, r, b)
 
 
-def integrate(base, full, mask, raw, info, opacity):
-    """Transfer local generator tone while keeping native TPS edges and skin colour."""
+def integrate(base, full, mask, translated, translated_skin, crop_bounds, opacity):
+    """Transfer the generator's ink response onto the original photograph."""
     if opacity <= 0:
         return base.copy()
-    x, y, r, b = info["crop_xyxy"]
+    x, y, r, b = crop_bounds
     left, top = max(x, 0), max(y, 0)
     right, bottom = min(r, full.shape[1]), min(b, full.shape[0])
     area = np.s_[top:bottom, left:right]
-    mapped = cv2.resize(raw, (r-x, b-y), interpolation=cv2.INTER_LINEAR)
-    generated = mapped[top-y:bottom-y, left-x:right-x]
-    source = full[area].astype(np.float32)
-    alpha = mask[area].astype(np.float32) / 255
-    tone = cv2.cvtColor(generated.astype(np.float32) - source, cv2.COLOR_RGB2GRAY)
-    # Estimate the generator's brightness shift from skin immediately around the ink.
-    ring = (cv2.dilate(mask[area], np.ones((9, 9), np.uint8)) > 0) & (alpha == 0)
-    if ring.any():
-        tone -= np.median(tone[ring])
-    tone = cv2.GaussianBlur(tone, (0, 0), 1.5)
-    ink_depth = np.maximum(0, cv2.cvtColor(base[area].astype(np.float32)-source, cv2.COLOR_RGB2GRAY))
-    # Limit tone changes relative to deposited ink so pale gaps stay open.
-    limit = np.minimum(18 * opacity * alpha, .22 * ink_depth)
-    adjustment = np.clip(tone * .45, -limit, limit)
+
+    def project(image):
+        mapped = cv2.resize(image.astype(np.float32), (r - x, b - y), interpolation=cv2.INTER_CUBIC)
+        return mapped[top-y:bottom-y, left-x:right-x].clip(0, 255)
+
+    skin = base[area].astype(np.float32)
+    composite_rgb = full[area].astype(np.float32)
+    skin_light = cv2.cvtColor(skin, cv2.COLOR_RGB2GRAY)
+    ink_depth = np.maximum(skin_light - cv2.cvtColor(composite_rgb, cv2.COLOR_RGB2GRAY), 0)
+    density = (ink_depth / np.maximum(skin_light, 1)).clip(0, 1)[:, :, None]
+
+    # Both passes see the same shadow and texture. Their channel ratios isolate
+    # the change caused by ink. The offset stabilizes ratios in deep shadows.
+    transmission = (project(translated) + 16) / (project(translated_skin) + 16)
+    correction = skin * transmission.clip(0.05, 1.25) - composite_rgb
+    correction = cv2.GaussianBlur(correction, (0, 0), 0.9)
+    limit = np.minimum(48, ink_depth)[:, :, None]
+    coverage = mask[area].astype(np.float32)[:, :, None] / 255
+    ink_rgb = composite_rgb + 0.5 * opacity * coverage * np.clip(correction, -limit, limit)
+
+    # Dark ink takes on less of the skin's colour. Keep the high-resolution
+    # stroke luminance and let a small amount of reflected light reach dense ink.
+    luminance = cv2.cvtColor(ink_rgb, cv2.COLOR_RGB2GRAY)[:, :, None]
+    ink_rgb += np.sqrt(density) * (luminance - ink_rgb)
+    ink_rgb += np.minimum(18, 0.08 * skin_light)[:, :, None] * density**2
     out = full.copy()
-    out[area] = np.rint(np.clip(source + adjustment[:, :, None], 0, 255)).astype(np.uint8)
+    out[area] = np.rint(ink_rgb.clip(0, 255)).astype(np.uint8)
     return out
 
 
-@st.cache_data(show_spinner=False, max_entries=8)
-def refined(key, version, _base, _full, _mask, _bounds, opacity):
+def translate_photo(image, mask, bounds, version):
     if isinstance(version, tuple):
-        crop, _, info = frame(_full, _mask, _bounds)
+        crop, _, info = frame(image, mask, bounds)
         raw, _, _ = translate(crop, version[0], version[1])
-        return integrate(_base, _full, _mask, raw, info, opacity)
-    left, top, right, bottom = _bounds
-    photo = Image.fromarray(_full[top:bottom, left:right])
+        return raw, info["crop_xyxy"]
+    left, top, right, bottom = bounds
+    photo = Image.fromarray(image[top:bottom, left:right])
     scale = 256 / max(photo.size)
     width, height = (max(1, round(n * scale)) for n in photo.size)
     lanczos = Image.Resampling.LANCZOS
@@ -181,8 +191,16 @@ def refined(key, version, _base, _full, _mask, _bounds, opacity):
     x, y = (256 - width) // 2, (256 - height) // 2
     crop = np.pad(resized, ((y, 256-height-y), (x, 256-width-x), (0, 0)), mode="reflect")
     raw = denormalize(forward(normalize(crop), version))
-    return integrate(_base, _full, _mask, raw[y:y+height, x:x+width],
-                     {"crop_xyxy": _bounds}, opacity)
+    return raw[y:y+height, x:x+width], bounds
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def refined(key, version, _base, _full, _mask, _bounds, opacity):
+    if opacity <= 0:
+        return _base.copy()
+    translated, crop_bounds = translate_photo(_full, _mask, _bounds, version)
+    translated_skin, _ = translate_photo(_base, _mask, _bounds, version)
+    return integrate(_base, _full, _mask, translated, translated_skin, crop_bounds, opacity)
 
 
 def placed_composite(body_hash, design_hash, part, placement, body, ink):
@@ -229,6 +247,10 @@ def full_export(data, design, images, mask, choice, geometry):
     with Image.open(BytesIO(data)) as im:
         original = np.asarray(ImageOps.exif_transpose(im).convert("RGB"))
     h, w = original.shape[:2]
+    if np.array_equal(original, images["Original"]):
+        buf = BytesIO()
+        Image.fromarray(images[choice]).save(buf, format="PNG")
+        return buf.getvalue()
     if design["name"].lower().endswith(".svg"):
         raw = design["photo"].rgb
     else:
@@ -247,7 +269,8 @@ def full_export(data, design, images, mask, choice, geometry):
         warped.source[None],
         [cv2.DMatch(i, i, 0.0) for i in range(49)],
     )
-    coverage = cv2.resize(mask, (w, h), interpolation=cv2.INTER_NEAREST)
+    coverage = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
+    coverage[cv2.resize(mask, (w, h), interpolation=cv2.INTER_NEAREST) == 0] = 0
     out = original.copy()
     residual = None
     if choice == "Refined":
@@ -266,17 +289,16 @@ def full_export(data, design, images, mask, choice, geometry):
             )
         ).astype(np.float32)
         uv = transform.applyTransformation(pos[None])[1][0]
-        x = np.clip(
-            ((uv[:, 0] + ox + 0.5) * gray.shape[1] / sx - 0.5).round().astype(int),
-            0,
-            gray.shape[1] - 1,
-        )
-        y = np.clip(
-            ((uv[:, 1] + oy + 0.5) * gray.shape[0] / sy - 0.5).round().astype(int),
-            0,
-            gray.shape[0] - 1,
-        )
-        strength = (1 - gray[y, x] / 255) * coverage[rows, cols] / 255 * opacity
+        # Sample between source pixels so angled strokes also have smooth edges in the PNG.
+        x = np.clip((uv[:, 0] + ox + 0.5) * gray.shape[1] / sx - 0.5, 0, gray.shape[1] - 1)
+        y = np.clip((uv[:, 1] + oy + 0.5) * gray.shape[0] / sy - 0.5, 0, gray.shape[0] - 1)
+        x0, y0 = x.astype(int), y.astype(int)
+        x1, y1 = np.minimum(x0 + 1, gray.shape[1] - 1), np.minimum(y0 + 1, gray.shape[0] - 1)
+        dx, dy = x - x0, y - y0
+        upper = (1 - dx) * gray[y0, x0] + dx * gray[y0, x1]
+        lower = (1 - dx) * gray[y1, x0] + dx * gray[y1, x1]
+        darkness = 1 - ((1 - dy) * upper + dy * lower) / 255
+        strength = darkness * coverage[rows, cols] / 255 * opacity
         painted = original[rows, cols] * (1 - strength[:, None])
         if residual is not None:
             painted += residual[rows, cols]

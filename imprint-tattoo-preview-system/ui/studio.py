@@ -5,24 +5,39 @@ import streamlit as st
 WORDMARK = base64.b64encode((Path(__file__).resolve().parents[1] / "static/wordmark.svg").read_bytes()).decode()
 
 
+def _page_url(page):
+    theme = "dark" if st.session_state.dark_mode else "light"
+    return f"?page={page}&theme={theme}"
+
+
 def switch_theme():
     st.session_state.dark_mode = not st.session_state.dark_mode
     st.query_params["theme"] = "dark" if st.session_state.dark_mode else "light"
 
 
-def heading():
+def heading(active="studio", include_masthead=True):
+    studio_current = ' aria-current="page"' if active == "studio" else ""
+    about_current = ' aria-current="page"' if active == "about" else ""
     with st.container(key="topbar"):
         st.html(
-            '<a class="brand-mark" href="#studio" aria-label="IMPRINT studio"><img src="/app/static/imprint-mark.png" alt="IMPRINT"></a>'
+            f'<a class="brand-mark" href="{_page_url("studio")}" aria-label="IMPRINT studio"><img src="/app/static/imprint-mark.png" alt="IMPRINT"></a>'
         )
         st.html(
-            '<nav class="top-links" aria-label="Main navigation"><a href="#studio" aria-label="Studio">Studio</a><a href="#research" aria-label="Research">Research</a><a href="#about" aria-label="About">About</a></nav>'
+            '<nav class="top-links" aria-label="Main navigation">'
+            f'<a href="{_page_url("studio")}"{studio_current}>Studio</a>'
+            '<span aria-disabled="true">Research</span>'
+            f'<a href="{_page_url("about")}"{about_current}>About</a></nav>'
         )
         with st.container(key="nav_actions", horizontal=True):
             action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
             with st.container(key="mobile_menu"):
                 with st.popover("Menu"):
-                    st.html('<nav aria-label="Studio sections"><a href="#studio">Studio</a> · <a href="#research">Research</a> · <a href="#about">About</a></nav>')
+                    st.html(
+                        '<nav aria-label="Studio sections">'
+                        f'<a href="{_page_url("studio")}"{studio_current}>Studio</a> · '
+                        '<span aria-disabled="true">Research</span> · '
+                        f'<a href="{_page_url("about")}"{about_current}>About</a></nav>'
+                    )
                     st.button(action, key="mobile_theme", on_click=switch_theme)
             st.button(action, key="theme_button", help=action, on_click=switch_theme)
             with st.popover("Help"):
@@ -39,14 +54,15 @@ def heading():
                     <li><strong>Inspect &amp; adjust</strong><span>Compare both previews or edit size, rotation, placement and opacity.</span></li>
                     <li><strong>Download</strong><span>Save your preferred preview.</span></li>
                   </ol></section>""")
-    theme = "dark" if st.session_state.dark_mode else "light"
-    st.html(f"""<header id="studio" class="masthead theme-{theme}">
-      <h1><img src="data:image/svg+xml;base64,{WORDMARK}" alt="IMPRINT."></h1>
-      <div class="mast-title"><strong>TATTOO <br>PREVIEW SYSTEM</strong>
-      <p>Visualize, refine and compare tattoo results on your own skin.</p></div></header>""")
+    if include_masthead:
+        theme = "dark" if st.session_state.dark_mode else "light"
+        st.html(f"""<header id="studio" class="masthead theme-{theme}">
+          <h1><img src="data:image/svg+xml;base64,{WORDMARK}" alt="IMPRINT."></h1>
+          <div class="mast-title"><strong>TATTOO <br>PREVIEW SYSTEM</strong>
+          <p>Visualize, refine and compare tattoo results on your own skin.</p></div></header>""")
 
 
 def footer():
     st.html("""<footer class="imprint-foot"><span>IMPRINT. Tattoo preview system</span>
       <span class="foot-rule" aria-hidden="true"></span><span class="foot-star" aria-hidden="true">✳</span>
-      <span class="foot-rule" aria-hidden="true"></span><a href="#research">[ Warp / Blend / CycleGAN ]</a></footer>""")
+      <span class="foot-rule" aria-hidden="true"></span><span class="foot-methods">[ Warp / Blend / CycleGAN ]</span></footer>""")

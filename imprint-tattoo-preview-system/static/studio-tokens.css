@@ -1,17 +1,124 @@
-/* Shared metrics for the workspace and its embedded editors. */
 :root {
-    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px;
-    --control-height:44px; --icon-size:18px;
-    --panel-radius:28px; --card-radius:18px; --thumb-radius:14px; --pill:999px;
-    --section-type:700 15px/1.35 var(--mono,Consolas,monospace);
-    --label-type:600 11px/1.45 var(--mono,Consolas,monospace);
-    --label-tracking:.08em;
-    --glyph-undo:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%205%204%2010l5%205M4%2010h9a6%206%200%200%201%206%206%22/%3E%3C/svg%3E");
-    --glyph-redo:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m15%205%205%205-5%205m5-5h-9a6%206%200%200%200-6%206%22/%3E%3C/svg%3E");
-    --glyph-minus:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012h14%22/%3E%3C/svg%3E");
-    --glyph-plus:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012h14M12%205v14%22/%3E%3C/svg%3E");
-    --glyph-full:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%204H4v4m12-4h4v4M4%2016v4h4m12-4v4h-4%22/%3E%3C/svg%3E");
-    --glyph-download:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v12m-5-5%205%205%205-5M4%2016v4h16v-4%22/%3E%3C/svg%3E");
-    --glyph-edit:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m15%205%204%204M4%2020l4-1L21%206a2.8%202.8%200%200%200-4-4L4%2015z%22/%3E%3C/svg%3E");
-    --glyph-replace:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h17m-4-4%204%204-4%204M21%2016H4m4-4-4%204%204%204%22/%3E%3C/svg%3E");
+  --page-light: #eeebe4;
+  --page-dark: #171716;
+  --panel-light: #f7f5ee;
+  --panel-dark: #222320;
+  --input-light: #ffffff;
+  --input-dark: #292a27;
+  --text-light: #0c0c0d;
+  --text-dark: #f4f2eb;
+  --muted-light: #605f59;
+  --muted-dark: #c0c0b5;
+  --edge-light: #dcd9d1;
+  --edge-dark: #4f5049;
+  --track-light: #e0ddd5;
+  --track-dark: #41433b;
+  --soft-light: #eeece5;
+  --soft-dark: #34352f;
+  --neutral-light: #d7d4ce;
+  --neutral-dark: #31322e;
+  --idle-action-light: #edfaa7;
+  --idle-action-dark: #424b28;
+  --idle-text-light: #63694b;
+  --idle-text-dark: #d0d5ba;
+  --strong-panel-light: #686865;
+  --strong-panel-dark: #555651;
+
+  --black: #0c0c0d;
+  --white: #f8f8f3;
+  --lime: #d9ff3f;
+  --focus-color: #879d20;
+  --glyph-undo: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%205%204%2010l5%205M4%2010h9a6%206%200%200%201%206%206%22/%3E%3C/svg%3E");
+  --glyph-redo: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m15%205%205%205-5%205m5-5h-9a6%206%200%200%200-6%206%22/%3E%3C/svg%3E");
+  --glyph-minus: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012h14%22/%3E%3C/svg%3E");
+  --glyph-plus: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012h14M12%205v14%22/%3E%3C/svg%3E");
+  --glyph-full: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%204H4v4m12-4h4v4M4%2016v4h4m12-4v4h-4%22/%3E%3C/svg%3E");
+  --glyph-download: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v12m-5-5%205%205%205-5M4%2016v4h16v-4%22/%3E%3C/svg%3E");
+  --glyph-edit: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m15%205%204%204M4%2020l4-1L21%206a2.8%202.8%200%200%200-4-4L4%2015z%22/%3E%3C/svg%3E");
+  --glyph-replace: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h17m-4-4%204%204-4%204M21%2016H4m4-4-4%204%204%204%22/%3E%3C/svg%3E");
+  --canvas-background: #0c0c0d;
+  --canvas-surface: #171716;
+  --canvas-panel: #222320;
+  --canvas-input: #292929;
+  --canvas-muted: #c3c2bc;
+  --canvas-border: #686862;
+  --canvas-track: #454544;
+  --canvas-disabled: #646360;
+  --canvas-disabled-fill: #cecdc8;
+  --canvas-disabled-track: #878682;
+  --disabled-button-background: #f3f1e9;
+  --disabled-button-text: #66655f;
+
+  --page: var(--page-light);
+  --panel: var(--panel-light);
+  --input: var(--input-light);
+  --text: var(--text-light);
+  --muted: var(--muted-light);
+  --edge: var(--edge-light);
+  --track: var(--track-light);
+  --soft: var(--soft-light);
+  --neutral: var(--neutral-light);
+  --idle-action: var(--idle-action-light);
+  --idle-text: var(--idle-text-light);
+  --strong-panel: var(--strong-panel-light);
+  --ink: var(--text);
+
+  --sans: "Afacad Flux", "Segoe UI", sans-serif;
+  --mono: Consolas, "Courier New", monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --panel-radius: 28px;
+  --card-radius: 18px;
+  --thumb-radius: 14px;
+  --control-radius: 12px;
+  --pill-radius: 999px;
+  --pill: var(--pill-radius);
+  --control-height: 44px;
+  --icon-size: 18px;
+  --button-padding: var(--space-2) var(--space-4);
+  --label-tracking: 0.08em;
+
+  --page-heading-type: 500 clamp(32px, 5vw, 64px) / 1 var(--sans);
+  --empty-state-type: 700 clamp(22px, 5vw, 30px) / 1.15 var(--sans);
+  --editorial-display-type: 400 clamp(76px, 12.5vw, 174px) / 0.82 var(--sans);
+  --statement-type: 500 clamp(31px, 4vw, 57px) / 1.02 var(--sans);
+  --card-heading-type: 650 clamp(22px, 2.8vw, 34px) / 1 var(--sans);
+  --section-type: 700 15px / 1.35 var(--mono);
+  --body-type: 400 14px / 1.5 var(--sans);
+  --caption-type: 400 10px / 1.5 var(--mono);
+  --support-type: 400 11px / 1.55 var(--mono);
+  --meta-type: 500 9px / 1.5 var(--mono);
+  --label-type: 600 11px / 1.45 var(--mono);
+  --nav-type: 700 12px / 1.3 var(--mono);
+  --button-type: 700 11px / 1 var(--mono);
+
+  --focus-outline: 3px solid var(--focus-color);
+  --motion-fast: 160ms;
+  --motion-standard: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-theme="dark"],
+body.dark {
+  color-scheme: dark;
+  --page: var(--page-dark);
+  --panel: var(--panel-dark);
+  --input: var(--input-dark);
+  --text: var(--text-dark);
+  --muted: var(--muted-dark);
+  --edge: var(--edge-dark);
+  --track: var(--track-dark);
+  --soft: var(--soft-dark);
+  --neutral: var(--neutral-dark);
+  --idle-action: var(--idle-action-dark);
+  --idle-text: var(--idle-text-dark);
+  --strong-panel: var(--strong-panel-dark);
 }

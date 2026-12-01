@@ -29,13 +29,13 @@ _comparison_slider = declare_component(
 
 # Streamlit serves arbitrary static extensions as plain text. Supply trusted local
 # CSS to both iframe documents through their existing render messages.
-def _tokens():
+def design_tokens():
     return (Path(__file__).resolve().parents[1] / "static/studio-tokens.css").read_text(encoding="utf8")
 
 
 def live(**kwargs):
-    return _live(tokens=_tokens(), **kwargs)
+    return _live(tokens=design_tokens(), **kwargs)
 
 
 def comparison_slider(**kwargs):
-    return _comparison_slider(tokens=_tokens(), **kwargs)
+    return _comparison_slider(tokens=design_tokens(), **kwargs)

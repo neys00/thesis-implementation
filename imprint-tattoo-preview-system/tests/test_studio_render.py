@@ -18,9 +18,26 @@ def test_refinement_preserves_every_pixel_outside_feathered_mask():
     full[mask > 0] //= 2
     raw = np.full((256, 256, 3), [230, 100, 105], np.uint8)
     raw[65:192, 80:175] //= 2
-    out = integrate(base, full, mask, raw, {"crop_xyxy": [4, 4, 44, 44]}, 0.9)
+    bare = np.full_like(raw, [230, 100, 105])
+    out = integrate(base, full, mask, raw, bare, [4, 4, 44, 44], 0.9)
     assert np.array_equal(out[mask == 0], base[mask == 0])
     assert np.any(out[mask > 0] != base[mask > 0])
     assert np.array_equal(
-        integrate(base, full, mask, raw, {"crop_xyxy": [4, 4, 44, 44]}, 0), base
+        integrate(base, full, mask, raw, bare, [4, 4, 44, 44], 0), base
     )
+
+
+def test_refinement_responds_to_model_colour_and_preserves_open_spaces_in_ink():
+    base = np.full((32, 32, 3), 160, np.uint8)
+    mask = np.full((32, 32), 255, np.uint8)
+    full = base.copy()
+    full[4:28, 4:28] = 100
+    full[12:20, 12:20] = base[12:20, 12:20]
+    bare = np.full_like(base, 160)
+    cool = np.full_like(base, [64, 80, 120])
+    warm = cool[:, :, ::-1].copy()
+    bounds = (0, 0, 32, 32)
+    a = integrate(base, full, mask, cool, bare, bounds, 1)
+    b = integrate(base, full, mask, warm, bare, bounds, 1)
+    assert a[8, 8, 2] > a[8, 8, 0] and b[8, 8, 0] > b[8, 8, 2]
+    assert np.array_equal(a[12:20, 12:20], base[12:20, 12:20])

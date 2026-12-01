@@ -92,18 +92,15 @@ def picker(role):
                         "Extraction failed" if s.extract.exception() else "✓ Extracted"
                     )
                 badge_class = ' class="extracting"' if badge.startswith("Extracting") else ""
+                filename = escape(item["name"])
                 slot.html(
-                    f'<div class="receipt"><img src="{uri(photo.rgb, True)}" alt=""><div><b title="{escape(item["name"])}">{escape(item["name"])}</b><small>{len(item["data"]) / 1048576:.2f} MB · {w}×{h}</small><span{badge_class} role="status">{badge}</span></div></div>'
+                    f'<div class="receipt"><div class="receipt-thumb"><img src="{uri(photo.rgb, True)}" alt=""></div>'
+                    f'<div class="receipt-details"><b title="{filename}">{filename}</b>'
+                    f'<small>{len(item["data"]) / 1048576:.2f} MB · <wbr>{w}×{h}</small>'
+                    f'<span{badge_class} role="status">{badge}</span></div></div>'
                 )
 
             receipt()
-            st.button(
-                "×",
-                key="remove_" + role,
-                help="Remove " + role,
-                on_click=remove,
-                args=(role,),
-            )
             if body:
                 with st.container(key="parts", horizontal=True):
                     for part in ("Arm", "Leg", "Back"):
@@ -111,6 +108,7 @@ def picker(role):
                             part,
                             key="part_" + part,
                             type="primary" if s.part == part else "secondary",
+                            disabled=s.part == part,
                             on_click=choose,
                             args=(part,),
                         )
@@ -144,32 +142,35 @@ def picker(role):
                         finish_suggestion()
                 else:
                     st.caption(f"Selected body part · {s.part}")
-        key = f"{role}_file_{s[role + '_rev']}"
-        with st.container(key=role + "_picker"):
-            label = (
-                "Replace"
-                if item
-                else (
-                    "Drop a photo or browse"
-                    if body
-                    else "Drop a tattoo design or browse"
+        if item:
+            with st.container(key=role + "_actions", horizontal=True):
+                upload_control(role, replace=True)
+                remove_label = "Remove body photo" if body else "Remove tattoo design"
+                st.button(
+                    remove_label, key="remove_" + role, help=remove_label,
+                    on_click=remove, args=(role,),
                 )
-            )
-            if item:
-                st.html('<div class="replace-face">Replace</div>')
-            else:
-                helper = (
-                    "JPG, PNG or WebP · up to 16 MB"
-                    if body
-                    else "PNG, JPG or SVG · artwork extracted automatically"
-                )
-                icon = '<img src="/app/static/panel-icons/camera.png" alt="" width="18" height="16">' if body else "↑"
-                st.html(f'<div class="picker-face"><i aria-hidden="true">{icon}</i><strong>{label}</strong><small>{helper}</small></div>')
-            st.file_uploader(
-                label,
-                type=["png", "jpg", "jpeg", "webp"] + ([] if body else ["svg"]),
-                key=key,
-                label_visibility="collapsed",
-                on_change=changed,
-                args=(role, key),
-            )
+        else:
+            upload_control(role, replace=False)
+
+
+def upload_control(role, replace):
+    body = role == "body"
+    key = f"{role}_file_{s[role + '_rev']}"
+    with st.container(key=role + "_picker"):
+        if replace:
+            label = "Replace"
+            st.html('<div class="replace-face">Replace</div>')
+        else:
+            label = "Drop a photo or browse" if body else "Drop a tattoo design or browse"
+            helper = "JPG, PNG or WebP · up to 16 MB" if body else "PNG, JPG or SVG · artwork extracted automatically"
+            icon = '<img src="/app/static/panel-icons/camera.png" alt="" width="18" height="16">' if body else "↑"
+            st.html(f'<div class="picker-face"><i aria-hidden="true">{icon}</i><strong>{label}</strong><small>{helper}</small></div>')
+        st.file_uploader(
+            label,
+            type=["png", "jpg", "jpeg", "webp"] + ([] if body else ["svg"]),
+            key=key,
+            label_visibility="collapsed",
+            on_change=changed,
+            args=(role, key),
+        )
