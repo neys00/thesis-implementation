@@ -1,3 +1,5 @@
+"""Research/diagnostic pipeline; the Streamlit Studio uses studio_render.py."""
+
 import hashlib
 from dataclasses import asdict, dataclass, field
 from time import perf_counter
@@ -240,7 +242,7 @@ def process(body_bytes, tattoo_bytes, settings, cache, progress=lambda name: Non
             **warped.info,
             source_points=warped.source.tolist(),
             destination_points=warped.target.tolist(),
-            grid=[7, 7],
+            grid=[CONFIG["grid_size"], CONFIG["grid_size"]],
             direction="destination to source",
             feather_kernel=[5, 5],
         )

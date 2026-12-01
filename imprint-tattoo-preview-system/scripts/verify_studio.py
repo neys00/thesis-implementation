@@ -83,7 +83,7 @@ with sync_playwright() as p:
     action.click()
     page.get_by_role("button", name="Adjust placement").wait_for(timeout=120000)
     expect(action).to_have_text("Download PNG")
-    expect(page.get_by_role("radio", name="Refined (CycleGAN)")).to_have_count(1)
+    expect(page.get_by_role("radio", name="CycleGAN-assisted blend")).to_have_count(1)
     with page.expect_download() as dl:
         action.click()
     with Image.open(dl.value.path()) as im:

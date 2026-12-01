@@ -236,6 +236,10 @@ def detect(rgb, valid, actual, version):
 
 def select(detection, valid, settings, aspect=1.0):
     label = settings.region
+    aliases = {
+        "Arm": ("Upper arm", "Forearm"),
+        "Leg": ("Thigh", "Lower leg"),
+    }
     if settings.assisted:
         if label not in REGIONS:
             raise ValueError(
@@ -257,10 +261,16 @@ def select(detection, valid, settings, aspect=1.0):
                 "The selected outline is unavailable. Choose a new placement on the photo."
             )
         candidates = [candidates[settings.proposal_index]]
+    accepted_labels = aliases.get(label, (label,))
     options = [
         r
         for r in candidates
-        if (r.automatic if label == "Automatic" else r.label in (label, "Unconfirmed limb"))
+        if (
+            r.automatic
+            if label == "Automatic"
+            else r.label in accepted_labels
+            or (r.label == "Unconfirmed limb" and label != "Back")
+        )
     ]
     if label == "Back":
         options = [r for r in options if r.label == "Back"]

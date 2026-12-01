@@ -19,8 +19,3 @@ models:
     sha256: 5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1
 experiment: cyclegan_v2_optimized_10k_e2b02e61745008cf
 preprocess_id: 3533b38623a145e0d6509a31e3f9d5dd9475e88c51ffa61516f0358da90c240e
-
-studio_refinement:
-  file: G_A_TPS_to_real.pth
-  architecture: resnet_9blocks
-  native_size: 256

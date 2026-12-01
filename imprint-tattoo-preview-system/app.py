@@ -36,6 +36,14 @@ if not s.get("opened"):
     st.stop()
 
 page = st.query_params.get("page", "studio")
+if page == "research":
+    from ui.research import research_page
+
+    heading(active="research", include_masthead=False)
+    research_page(dark=s.dark_mode, key="research-page", default=None)
+    footer()
+    st.stop()
+
 if page == "about":
     from ui.about import about_page
 
@@ -131,7 +139,7 @@ def workspace():
             filename = escape(body["name"]) if body else "No file loaded"
             if confirmed and not output and not job:
                 with st.container(key="confirmed_footer", horizontal=True):
-                    st.html(f'<div class="confirmed-file"><strong>{escape(s.part)}</strong><span>{filename}</span></div>')
+                    st.html(f'<div class="confirmed-file"><strong>{escape(s.part)}{" / Photo placement" if s.placed[1].info.get("placement_method") == "Photo placement" else ""}</strong><span>{filename}</span></div>')
                     st.button("Edit placement", key="edit_confirmed", on_click=invalidate)
             else:
                 st.html(f'<div class="surface-foot"><span>{filename}</span></div>')
@@ -147,6 +155,7 @@ def workspace():
                         with st.spinner("Applying TPS to the confirmed placement…"):
                             s.placed = placed_composite(body["hash"], design["hash"], s.part, params, body["photo"], s.extract.result())
                         s.confirmed_placement = draft
+                        s.pop("issue", None)
                     except (ValueError, RuntimeError, OSError) as exc:
                         s.issue = str(exc)
                     st.rerun()
@@ -163,7 +172,7 @@ def workspace():
                 if not comparison_ready:
                     hint = "Awaiting images" if not body or not design else "Awaiting preview"
                     with viewer:
-                        st.html('<div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)", "Refined<br>(CycleGAN)")) + '</div>')
+                        st.html('<div class="result-slots">' + ''.join(f'<figure><div><i class="panel-icon image-icon" aria-hidden="true"></i>{hint}</div><figcaption>{label}</figcaption></figure>' for label in ("Composite<br>(warped)",                         "CycleGAN-assisted<br>blend")) + '</div>')
                 activity()
                 if s.get("issue"):
                     st.error(s.issue)
@@ -180,12 +189,12 @@ def workspace():
                         names[1:],
                         index=len(names) - 2,
                         key="output_choice",
-                        format_func={"TPS": "Composite", "Refined": "Refined"}.get,
+                        format_func={"TPS": "Composite", "Refined": "CycleGAN-assisted blend"}.get,
                     )
                 if comparison_ready:
                     images = imgs if output else placed_images
                     reference = "TPS" if choice == "Refined" else "Original"
-                    labels = {"Original": "Original photo", "TPS": "Composite (Warped)", "Refined": "Refined (CycleGAN)"}
+                    labels = {"Original": "Original photo", "TPS": "Composite (Warped)", "Refined": "CycleGAN-assisted blend"}
                     with viewer:
                         comparison_slider(
                             first=uri(images[reference]), second=uri(images[choice]),
@@ -255,7 +264,7 @@ def workspace():
                         st.rerun()
                     if event["action"] == "download" and output:
                         data = full_export(
-                            body["data"], design, imgs, mask, choice, geometry
+                            body["data"], imgs, mask, choice, geometry
                         )
                         s.export = dict(
                             id=event["id"],

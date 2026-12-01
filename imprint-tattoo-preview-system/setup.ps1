@@ -38,8 +38,8 @@ try {
     if ($LASTEXITCODE) { throw "Phase 2 source extraction failed." }
     & $venvPython scripts/verify_environment.py
     if ($LASTEXITCODE) { throw "Runtime environment diagnostic failed." }
-    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "weights/G_A_TPS_to_real.pth"))) {
-        Write-Warning "TPS is available. To enable CycleGAN refinement, add the notebook's exported G_A_TPS_to_real.pth to weights."
+    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "weights/checkpoint_step_000007000.pt"))) {
+        Write-Warning "TPS is available. To enable the CycleGAN-assisted blend, run .\scripts\download_weights.py or rerun .\setup.ps1 -DownloadWeights."
     }
     Write-Host "Setup verified. Launch with .\run.ps1"
 } finally {

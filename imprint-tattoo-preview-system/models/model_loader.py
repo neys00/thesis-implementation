@@ -46,7 +46,7 @@ def check_file(name, actual):
     path = WEIGHTS / CONFIG["models"][name]["file"]
     if actual == "missing":
         raise ValueError(
-            f"Missing {path.name}. Install the original file in weights/ using the README link."
+            f"Missing {path.name}. Run `python scripts/download_weights.py` from the application directory."
         )
     if actual != CONFIG["models"][name]["sha256"]:
         raise ValueError(f"Incorrect SHA-256 for {path.name}. Restore the original file in weights/.")

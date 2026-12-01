@@ -17,6 +17,7 @@ def switch_theme():
 
 def heading(active="studio", include_masthead=True):
     studio_current = ' aria-current="page"' if active == "studio" else ""
+    research_current = ' aria-current="page"' if active == "research" else ""
     about_current = ' aria-current="page"' if active == "about" else ""
     with st.container(key="topbar"):
         st.html(
@@ -25,7 +26,7 @@ def heading(active="studio", include_masthead=True):
         st.html(
             '<nav class="top-links" aria-label="Main navigation">'
             f'<a href="{_page_url("studio")}"{studio_current}>Studio</a>'
-            '<span aria-disabled="true">Research</span>'
+            f'<a href="{_page_url("research")}"{research_current}>Research</a>'
             f'<a href="{_page_url("about")}"{about_current}>About</a></nav>'
         )
         with st.container(key="nav_actions", horizontal=True):
@@ -35,7 +36,7 @@ def heading(active="studio", include_masthead=True):
                     st.html(
                         '<nav aria-label="Studio sections">'
                         f'<a href="{_page_url("studio")}"{studio_current}>Studio</a> · '
-                        '<span aria-disabled="true">Research</span> · '
+                        f'<a href="{_page_url("research")}"{research_current}>Research</a> · '
                         f'<a href="{_page_url("about")}"{about_current}>About</a></nav>'
                     )
                     st.button(action, key="mobile_theme", on_click=switch_theme)
@@ -50,7 +51,7 @@ def heading(active="studio", include_masthead=True):
                   <ol>
                     <li><strong>Upload a body part photo</strong><span>Choose arm, leg or back.</span></li>
                     <li><strong>Upload a tattoo design</strong><span>Artwork is extracted automatically.</span></li>
-                    <li><strong>Generate preview</strong><span>Confirm placement for the TPS composite, then generate the CycleGAN preview.</span></li>
+                    <li><strong>Generate preview</strong><span>Confirm placement for the TPS composite, then generate the CycleGAN-assisted blend.</span></li>
                     <li><strong>Inspect &amp; adjust</strong><span>Compare both previews or edit size, rotation, placement and opacity.</span></li>
                     <li><strong>Download</strong><span>Save your preferred preview.</span></li>
                   </ol></section>""")

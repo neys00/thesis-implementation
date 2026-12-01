@@ -1,6 +1,5 @@
 from hashlib import sha256
 from html import escape
-from pathlib import Path
 import streamlit as st
 from pipeline.studio_render import prepare, workers, suggestion, artwork
 from ui.studio_media import uri
@@ -49,16 +48,6 @@ def changed(role, key):
         except Exception as exc:
             s.issue = str(exc)
     s[role + "_rev"] += 1
-
-
-def example():
-    for role in ("body", "design"):
-        assign(
-            role,
-            role + ".png",
-            (Path(__file__).parent / "samples" / (role + ".png")).read_bytes(),
-        )
-        s[role + "_rev"] += 1
 
 
 def choose(part):
@@ -125,7 +114,7 @@ def picker(role):
                         prompt.caption(
                             f"Suggested body part: {hint}"
                             if hint
-                            else ""
+                            else "Choose the body part shown in your photo."
                         )
 
                     pending = not s.suggest.done()

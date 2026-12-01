@@ -11,13 +11,36 @@ import streamlit as st
 import torch
 
 from models.model_loader import identity, infer
-from models.realism import forward, revision
 from pipeline import body_detection as anatomy
-from pipeline.cyclegan_inference import frame, normalize, denormalize, translate
+from pipeline.cyclegan_inference import frame, translate
 from pipeline.preprocessing import decode, body_canvas, bbox
 from pipeline.settings import Adjustments, implementation_id
 from pipeline.tattoo_extraction import Extraction, extract
-from pipeline.tps_warping import warp, composite
+from pipeline.tps_warping import PlacementBoundaryError, warp, composite
+
+
+SVG_LENGTH = re.compile(
+    r"^\s*([+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(px|in|cm|mm|pt|pc)?\s*$",
+    re.I,
+)
+SVG_UNITS_TO_PX = {
+    "": 1.0,
+    "px": 1.0,
+    "in": 96.0,
+    "cm": 96.0 / 2.54,
+    "mm": 96.0 / 25.4,
+    "pt": 96.0 / 72.0,
+    "pc": 16.0,
+}
+
+
+def _svg_length(value):
+    match = SVG_LENGTH.fullmatch(value or "")
+    if match is None:
+        raise ValueError(
+            "The SVG needs a viewBox or absolute width and height in px, mm, cm, in, pt or pc."
+        )
+    return float(match.group(1)) * SVG_UNITS_TO_PX[(match.group(2) or "").lower()]
 
 
 @st.cache_resource(show_spinner=False)
@@ -31,9 +54,12 @@ def workers():
 def warmup():
     version = implementation_id()
     with torch.inference_mode():
-        infer("unet", torch.zeros(1, 3, 512, 512), identity("unet"), version)
-        if revision():
-            forward(torch.zeros(1, 3, 256, 256), revision())
+        unet = identity("unet")
+        if unet != "missing":
+            infer("unet", torch.zeros(1, 3, 512, 512), unet, version)
+        cyclegan = identity("cyclegan")
+        if cyclegan != "missing":
+            infer("cyclegan", torch.zeros(1, 3, 256, 256), cyclegan, version)
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
@@ -52,7 +78,10 @@ def prepare(key, svg, _data):
             raise ValueError(
                 "Export the SVG as standalone vector paths or upload a PNG."
             )
-        root = ET.fromstring(source)
+        try:
+            root = ET.fromstring(source)
+        except ET.ParseError as exc:
+            raise ValueError("The SVG markup could not be parsed.") from exc
         if any(
             k.endswith("href") and not v.startswith("#")
             for e in root.iter()
@@ -61,11 +90,12 @@ def prepare(key, svg, _data):
             raise ValueError("Linked files are unsupported. Upload standalone artwork.")
         box = root.get("viewBox", "").replace(",", " ").split()
         if len(box) == 4:
-            w, h = map(float, box[2:])
+            try:
+                w, h = map(float, box[2:])
+            except ValueError as exc:
+                raise ValueError("The SVG viewBox must contain four numeric values.") from exc
         else:
-            w, h = [
-                float(root.get(k, "0").removesuffix("px")) for k in ("width", "height")
-            ]
+            w, h = [_svg_length(root.get(k)) for k in ("width", "height")]
         if not (0 < w <= 1e6 and 0 < h <= 1e6):
             raise ValueError("The SVG needs a valid viewBox.")
         _data = resvg_py.svg_to_bytes(
@@ -103,8 +133,9 @@ def _artwork_data(key, _photo):
 
 @st.cache_data(show_spinner=False, max_entries=16)
 def suggestion(key, _photo):
-    body, valid = body_canvas(_photo)
-    detected = anatomy.detect(body, valid, identity("pose"), implementation_id())
+    detected = _placement_detection(
+        key, identity("pose"), implementation_id(), _photo
+    )
     for r in sorted(detected.regions, key=lambda r: r.confidence or 0, reverse=True):
         if r.label in ("Forearm", "Upper arm"):
             return "Arm"
@@ -113,6 +144,12 @@ def suggestion(key, _photo):
         if r.label == "Back":
             return "Back"
     return None
+
+
+@st.cache_data(show_spinner=False, max_entries=12)
+def _placement_detection(body_hash, pose_hash, version, _photo):
+    body, valid = body_canvas(_photo)
+    return anatomy.detect(body, valid, pose_hash, version)
 
 
 def cropped_art(ink):
@@ -126,16 +163,39 @@ def cropped_art(ink):
 @st.cache_data(show_spinner=False, max_entries=12)
 def geometry(body_hash, design_hash, part, x, y, size, angle, _body, _ink):
     base, valid = body_canvas(_body)
-    left, t, r, b = bbox(valid)
-    polygon = np.float32([[left, t], [r - 1, t], [r - 1, b - 1], [left, b - 1]])
-    region = anatomy.Region(part, polygon, valid, 0, "Confirmed placement", None, False)
-    settings = Adjustments(size=size, rotation=angle)
-    warped = warp(
-        _ink,
-        region,
-        settings,
-        (left + x * (r - left), t + y * (b - t), r - left, b - t),
-    )
+    height, width = _body.rgb.shape[:2]
+    left, t = (base.shape[1] - width) // 2, (base.shape[0] - height) // 2
+    r, b = left + width, t + height
+    source_left, source_top, source_right, source_bottom = bbox(_ink.mask)
+    aspect = (source_right - source_left) / (source_bottom - source_top)
+    settings = Adjustments(size=size, rotation=angle, region=part)
+    if part not in ("Arm", "Back", "Leg"):
+        raise ValueError("Choose Arm, Back or Leg before confirming placement.")
+    target_center = (left + x * (r - left - 1), t + y * (b - t - 1))
+    editor_placement = (target_center, min(width, height))
+    detected = _placement_detection(body_hash, identity("pose"), implementation_id(), _body)
+    # A photo can contain two arms or legs. Select at the user's placement.
+    nearby = anatomy.Detection(regions=[
+        region for region in detected.regions
+        if cv2.pointPolygonTest(region.polygon, target_center, False) >= 0
+    ])
+    try:
+        region = anatomy.select(nearby, valid, settings, aspect)
+    except ValueError:
+        region = None
+    if region is not None:
+        try:
+            warped = warp(_ink, region, settings, editor_placement)
+        except PlacementBoundaryError:
+            region = None
+    if region is None:
+        # Close crops often lack the joints required for an anatomical proposal.
+        # The confirmed editor transform supplies placement in photograph coordinates.
+        region = anatomy.polygon_region(valid, "Manual", 0, "Photo placement")
+        if region is None:
+            raise ValueError("The photo is too small for placement.") from None
+        warped = warp(_ink, region, settings, editor_placement)
+    warped.info["placement_method"] = region.method
     return base, warped, (left, t, r, b)
 
 
@@ -161,37 +221,27 @@ def integrate(base, full, mask, translated, translated_skin, crop_bounds, opacit
     # Both passes see the same shadow and texture. Their channel ratios isolate
     # the change caused by ink. The offset stabilizes ratios in deep shadows.
     transmission = (project(translated) + 16) / (project(translated_skin) + 16)
-    correction = skin * transmission.clip(0.05, 1.25) - composite_rgb
-    correction = cv2.GaussianBlur(correction, (0, 0), 0.9)
-    limit = np.minimum(48, ink_depth)[:, :, None]
-    coverage = mask[area].astype(np.float32)[:, :, None] / 255
-    ink_rgb = composite_rgb + 0.5 * opacity * coverage * np.clip(correction, -limit, limit)
+    # Soften the transition on the ink side of a stroke while keeping clear
+    # spaces untouched. Density already includes user opacity and mask coverage.
+    local_density = cv2.GaussianBlur(density[:, :, 0], (0, 0), 0.85)[:, :, None]
+    pigment = 0.68 * density + 0.32 * np.minimum(density, local_density)
+    pigment *= 0.85 - 0.27 * pigment
 
-    # Dark ink takes on less of the skin's colour. Keep the high-resolution
-    # stroke luminance and let a small amount of reflected light reach dense ink.
-    luminance = cv2.cvtColor(ink_rgb, cv2.COLOR_RGB2GRAY)[:, :, None]
-    ink_rgb += np.sqrt(density) * (luminance - ink_rgb)
-    ink_rgb += np.minimum(18, 0.08 * skin_light)[:, :, None] * density**2
+    # Modulate local skin colour by pigment transmission. Add back some fine
+    # skin relief that a dark multiply would otherwise suppress.
+    detail = skin - cv2.GaussianBlur(skin, (0, 0), 1.4)
+    ink_rgb = skin * (1 - pigment) + 0.55 * pigment * detail
+    model_shift = cv2.GaussianBlur(transmission.clip(0.25, 1.25) - 1, (0, 0), 0.8)
+    ink_rgb += 0.30 * skin * pigment * model_shift
     out = full.copy()
     out[area] = np.rint(ink_rgb.clip(0, 255)).astype(np.uint8)
     return out
 
 
 def translate_photo(image, mask, bounds, version):
-    if isinstance(version, tuple):
-        crop, _, info = frame(image, mask, bounds)
-        raw, _, _ = translate(crop, version[0], version[1])
-        return raw, info["crop_xyxy"]
-    left, top, right, bottom = bounds
-    photo = Image.fromarray(image[top:bottom, left:right])
-    scale = 256 / max(photo.size)
-    width, height = (max(1, round(n * scale)) for n in photo.size)
-    lanczos = Image.Resampling.LANCZOS
-    resized = np.asarray(photo.resize((width, height), lanczos))
-    x, y = (256 - width) // 2, (256 - height) // 2
-    crop = np.pad(resized, ((y, 256-height-y), (x, 256-width-x), (0, 0)), mode="reflect")
-    raw = denormalize(forward(normalize(crop), version))
-    return raw[y:y+height, x:x+width], bounds
+    crop, _, info = frame(image, mask, bounds)
+    raw, _, _ = translate(crop, version[0], version[1])
+    return raw, info["crop_xyxy"]
 
 
 @st.cache_data(show_spinner=False, max_entries=8)
@@ -220,7 +270,7 @@ def generate(body_hash, design_hash, part, placement, body, ink_future, progress
     warning = None
     progress("Refining the tattoo")
     try:
-        version = revision() or (identity("cyclegan"), implementation_id())
+        version = identity("cyclegan"), implementation_id()
         result["Refined"] = refined(
             (body_hash, design_hash, part, placement),
             version,
@@ -241,9 +291,9 @@ def generate(body_hash, design_hash, part, placement, body, ink_future, progress
     )
 
 
-def full_export(data, design, images, mask, choice, geometry):
-    """Sample the original design at destination pixel centers in strips on download."""
-    warped, bounds, opacity = geometry
+def full_export(data, images, mask, choice, render_geometry):
+    """Sample extracted artwork at destination pixel centers in strips on download."""
+    warped, bounds, opacity = render_geometry
     with Image.open(BytesIO(data)) as im:
         original = np.asarray(ImageOps.exif_transpose(im).convert("RGB"))
     h, w = original.shape[:2]
@@ -251,23 +301,14 @@ def full_export(data, design, images, mask, choice, geometry):
         buf = BytesIO()
         Image.fromarray(images[choice]).save(buf, format="PNG")
         return buf.getvalue()
-    if design["name"].lower().endswith(".svg"):
-        raw = design["photo"].rgb
-    else:
-        with Image.open(BytesIO(design["data"])) as im:
-            rgba = ImageOps.exif_transpose(im).convert("RGBA")
-            white = Image.new("RGB", rgba.size, "white")
-            white.paste(rgba, mask=rgba.getchannel("A"))
-            raw = np.asarray(white)
-    gray = cv2.cvtColor(raw, cv2.COLOR_RGB2GRAY)
-    ox, oy, _, _ = warped.info["source_crop_xyxy"]
-    sy, sx = design["photo"].rgb.shape[:2]
+    gray = cv2.cvtColor(warped.source_crop, cv2.COLOR_RGB2GRAY)
+    sy, sx = gray.shape
     left, t, r, b = bounds
     transform = cv2.createThinPlateSplineShapeTransformer()
     transform.estimateTransformation(
         warped.target[None],
         warped.source[None],
-        [cv2.DMatch(i, i, 0.0) for i in range(49)],
+        [cv2.DMatch(i, i, 0.0) for i in range(len(warped.source))],
     )
     coverage = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
     coverage[cv2.resize(mask, (w, h), interpolation=cv2.INTER_NEAREST) == 0] = 0
@@ -290,8 +331,8 @@ def full_export(data, design, images, mask, choice, geometry):
         ).astype(np.float32)
         uv = transform.applyTransformation(pos[None])[1][0]
         # Sample between source pixels so angled strokes also have smooth edges in the PNG.
-        x = np.clip((uv[:, 0] + ox + 0.5) * gray.shape[1] / sx - 0.5, 0, gray.shape[1] - 1)
-        y = np.clip((uv[:, 1] + oy + 0.5) * gray.shape[0] / sy - 0.5, 0, gray.shape[0] - 1)
+        x = np.clip(uv[:, 0], 0, sx - 1)
+        y = np.clip(uv[:, 1], 0, sy - 1)
         x0, y0 = x.astype(int), y.astype(int)
         x1, y1 = np.minimum(x0 + 1, gray.shape[1] - 1), np.minimum(y0 + 1, gray.shape[0] - 1)
         dx, dy = x - x0, y - y0

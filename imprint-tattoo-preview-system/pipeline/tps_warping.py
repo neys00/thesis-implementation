@@ -10,6 +10,7 @@ from models.phase2_tps import (
     generate_tattoo_control_points,
 )
 from pipeline.preprocessing import bbox
+from pipeline.settings import CONFIG
 
 
 def rotation(angle):
@@ -46,13 +47,14 @@ def back_guides(polygon):
     return [item]
 
 
-def make_grid(source, region, settings):
+def make_grid(source, region, settings, grid_size=None):
+    grid_size = int(CONFIG["grid_size"]) if grid_size is None else grid_size
     center = region.polygon.mean(0)
     rot = rotation(region.angle)
     # Fit in the local longitudinal frame. Map back to canvas before clipping.
     local = (region.polygon - center) @ rot + 256.0
     target = generate_region_control_points(
-        local, source, grid_size=7, fit_scale=settings.size
+        local, source, grid_size=grid_size, fit_scale=settings.size
     )
     if region.label == "Back":
         target = generate_back_guided_control_points(
@@ -71,11 +73,17 @@ def cross(a, b):
     return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
 
 
-def validate_grids(src, dst):
+def validate_grids(src, dst, grid_size=None):
+    if grid_size is None:
+        grid_size = int(round(np.sqrt(len(src))))
+    if grid_size < 3:
+        raise ValueError("TPS needs a control grid with at least 3 points per side.")
     for pts in (src, dst):
-        if pts.shape != (49, 2) or not np.isfinite(pts).all():
-            raise ValueError("TPS needs 49 finite paired coordinates.")
-        grid = pts.reshape(7, 7, 2)
+        if pts.shape != (grid_size * grid_size, 2) or not np.isfinite(pts).all():
+            raise ValueError(
+                f"TPS needs {grid_size * grid_size} finite paired coordinates."
+            )
+        grid = pts.reshape(grid_size, grid_size, 2)
         right = np.diff(grid, axis=1)
         down = np.diff(grid, axis=0)
         areas = np.stack(
@@ -97,7 +105,11 @@ class Warp:
     info: dict
 
 
-def warp(extraction, region, settings, placement=None):
+class PlacementBoundaryError(ValueError):
+    """The requested footprint extends outside the selected region."""
+
+
+def warp(extraction, region, settings, editor_placement=None):
     if not hasattr(cv2, "createThinPlateSplineShapeTransformer"):
         raise ValueError(
             "Install only opencv-contrib-python==4.10.0.84 in this environment."
@@ -117,21 +129,24 @@ def warp(extraction, region, settings, placement=None):
     if settings.mirrored:
         crop = cv2.flip(crop, 1)
         cropped_mask = cv2.flip(cropped_mask, 1)
-    src = generate_tattoo_control_points(cropped_mask, 7)
-    if placement is None:
-        dst = make_grid(src, region, settings)
+    grid_size = int(CONFIG["grid_size"])
+    src = generate_tattoo_control_points(cropped_mask, grid_size)
+    if editor_placement is None:
+        dst = make_grid(src, region, settings, grid_size)
     else:
-        cx, cy, width, height = placement
-        extent = np.array([x1 - x0, y1 - y0], np.float32)
-        local = (src - extent / 2) / max(extent)
-        # A shallow limb curve preserves the center and outer dimensions.
-        curvature = 0.035 if region.label != "Back" else 0.012
-        local[:, 0] *= 1 - curvature * (2 * local[:, 1]) ** 2
-        dst = (local * min(width, height) * settings.size) @ rotation(
-            settings.rotation
-        ).T
-        dst = (dst + [cx, cy]).astype(np.float32)
-    validate_grids(src, dst)
+        center, photo_short_side = editor_placement
+        scale = settings.size * photo_short_side / max(cropped_mask.shape)
+        midpoint = (np.array(cropped_mask.shape[::-1]) - 1) / 2
+        dst = ((src - midpoint) @ rotation(settings.rotation).T * scale + center).astype(np.float32)
+        if region.label == "Back":
+            guided = generate_back_guided_control_points(
+                dst, back_guides(region.polygon), region.polygon, 512, 512
+            )
+            # Keep the editor footprint fixed while bending the interior mesh.
+            dst.reshape(grid_size, grid_size, 2)[1:-1, 1:-1] = guided.reshape(
+                grid_size, grid_size, 2
+            )[1:-1, 1:-1]
+    validate_grids(src, dst, grid_size)
     if np.any(dst < 0) or np.any(dst > 511):
         raise ValueError(
             "Tattoo control points cross the canvas. Reduce the offset or size."
@@ -140,7 +155,7 @@ def warp(extraction, region, settings, placement=None):
         cv2.pointPolygonTest(region.polygon, tuple(map(float, p)), True) < -0.5
         for p in dst
     ):
-        raise ValueError(
+        raise PlacementBoundaryError(
             "Control points cross the placement boundary and risk clipping. Reduce the size or offset."
         )
     h, w = cropped_mask.shape
@@ -148,7 +163,7 @@ def warp(extraction, region, settings, placement=None):
     coverage = np.zeros((512, 512), np.uint8)
     canvas[:h, :w], coverage[:h, :w] = crop, cropped_mask
     transform = cv2.createThinPlateSplineShapeTransformer()
-    matches = [cv2.DMatch(i, i, 0.0) for i in range(49)]
+    matches = [cv2.DMatch(i, i, 0.0) for i in range(len(src))]
     transform.estimateTransformation(dst[None], src[None], matches)
 
     def mapped(points):
@@ -162,7 +177,7 @@ def warp(extraction, region, settings, placement=None):
             f"Inverse TPS control error exceeds tolerance ({max_error:.2f} px). Enlarge the placement."
         )
     # Evaluate local Jacobians between control points, including in curved cells.
-    nodes = dst.reshape(7, 7, 2)
+    nodes = dst.reshape(grid_size, grid_size, 2)
     mids = (
         (nodes[:-1, :-1] + nodes[1:, 1:] + nodes[:-1, 1:] + nodes[1:, :-1]) / 4
     ).reshape(-1, 2)
@@ -178,15 +193,6 @@ def warp(extraction, region, settings, placement=None):
     binary = transform.warpImage(
         coverage, flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0
     )
-    if placement is not None:
-        # Inverse TPS is defined globally. Discard extrapolated copies outside the edited box.
-        cx, cy, width, height = placement
-        corners = np.float32([[-w, -h], [w, -h], [w, h], [-w, h]]) * 0.5
-        corners *= min(width, height) * settings.size / max(w, h)
-        corners = corners @ rotation(settings.rotation).T + [cx, cy]
-        support = np.zeros_like(binary)
-        cv2.fillConvexPoly(support, np.rint(corners).astype(np.int32), 255)
-        binary = cv2.bitwise_and(binary, support)
     allowed = region.mask
     clipped = cv2.bitwise_and(binary, allowed)
     count = int(np.count_nonzero(clipped))

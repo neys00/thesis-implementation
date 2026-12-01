@@ -12,6 +12,7 @@ from pipeline.settings import CONFIG
 
 LINKS = {
     "unet": "https://drive.usercontent.google.com/download?id=1SUfG5AWvsC9LwmWfbpxlcZCFNrjpYrZ-&export=download&confirm=t",
+    "cyclegan": "https://drive.usercontent.google.com/download?id=1On5AnEC7wUlrbikvKlCYON7ZQcKMEzNi&export=download&confirm=t",
     "pose": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
 }
 
@@ -36,7 +37,7 @@ def download(name, url):
             with urllib.request.urlopen(url, timeout=90) as source:
                 if "text/html" in source.headers.get("Content-Type", ""):
                     raise ValueError(
-                        "The download returned a web page. Open the README link while signed in."
+                        "The download returned a web page instead of model bytes. Check the checkpoint link and access, then retry."
                     )
                 for block in iter(lambda: source.read(1024 * 1024), b""):
                     h.update(block)
