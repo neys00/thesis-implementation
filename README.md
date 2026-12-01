@@ -2,15 +2,30 @@
 
 IMPRINT is a local Streamlit application for extracting tattoo artwork, placing it on a body-part photograph, and comparing a geometric composite with a CycleGAN-assisted blend.
 
-## What the Studio runs
+## Entry points
 
-The user-facing Studio is implemented by `imprint-tattoo-preview-system/app.py` and `pipeline/studio_render.py`. When a matching arm, leg, or back contour contains the confirmed tattoo footprint, the Studio constrains its TPS grid and ink mask to that region. If the requested footprint exceeds the detected contour or the crop has no matching contour, it uses the confirmed position, scale, and rotation within the photo bounds. The Studio labels this fallback "Photo placement".
+| Use | Path from the repository root |
+| --- | --- |
+| Streamlit Community Cloud main file | `imprint-tattoo-preview-system/cloud_app.py` |
+| Local Streamlit application | `imprint-tattoo-preview-system/app.py` |
 
-The Studio uses the pinned CycleGAN V2 checkpoint in `config.yaml` (`checkpoint_step_000007000.pt`, step 7,000; SHA-256 `36fd226f3340a451f8d41be5eb7295969100bbe38a7c4a230b75bbba9c0b731a`). The application translates both the placed composite and its matching bare-skin crop, then applies a bounded color correction to the original-resolution TPS composite. The visible “CycleGAN-assisted blend” is therefore a post-processed full-photo result, not the generator's raw 256 × 256 output. The alternate `G_A_TPS_to_real.pth` / `state_last.pt` path is not used.
+The cloud entry point downloads and verifies the model weights on startup, then runs the same Studio as the local entry point.
 
-`pipeline/orchestrator.py` is a separate research/diagnostic pipeline and is not the execution path for the Studio UI. Tests for it are retained alongside tests for the actual Studio path.
+## Authors and adviser
 
-The repository does not establish which exact inference and post-processing produced historical thesis figures. The current Studio behavior is described here and in the [implementation provenance](imprint-tattoo-preview-system/original/implementation_provenance.md); do not attribute its output to paper figures without the corresponding experiment records.
+| Role | Name |
+| --- | --- |
+| Author | JYRENEAH ANGEL |
+| Author | NICOLE GRACE L. JOLIGON |
+| Thesis Adviser | CHRISTINE D. BANDALAN, M. Eng. |
+
+## How the preview works
+
+1. Upload a body photo, select Arm, Leg or Back, and add a tattoo design. The Studio extracts the ink using transparency, background separation or U-Net segmentation.
+2. Position, scale and rotate the tattoo. On confirmation, thin-plate spline (TPS) warping uses a 7 × 7 control grid. When the detected region cannot accommodate the chosen footprint, **Photo placement** preserves the requested size within the photograph.
+3. Generate a preview and compare the TPS composite with the **CycleGAN-assisted blend**. The Studio translates aligned inked and bare-skin crops using the pinned V2 generator at step 7,000, then blends the ink with the original skin texture. Either result can be downloaded as a PNG.
+
+The Studio render path lives in [studio_render.py](imprint-tattoo-preview-system/pipeline/studio_render.py). The [research pipeline](imprint-tattoo-preview-system/pipeline/orchestrator.py) provides separate diagnostics. Model identities and hashes are recorded in [config.yaml](imprint-tattoo-preview-system/config.yaml). See the [implementation provenance](imprint-tattoo-preview-system/original/implementation_provenance.md) for the relationship to the original experiments and the limits of historical figure reproduction.
 
 ## Setup
 
@@ -63,6 +78,7 @@ Select the repository branch containing these changes, set the entry point to `i
 Run the focused suite from `imprint-tattoo-preview-system` using the project environment:
 
 ```sh
+python -m pip install -r requirements-test.txt
 python -m pytest -q
 ```
 

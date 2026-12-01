@@ -34,7 +34,6 @@ def verify():
                 "Pillow",
                 "matplotlib",
                 "PyYAML",
-                "pytest",
                 "pyarrow",
                 "jax",
                 "jaxlib",
