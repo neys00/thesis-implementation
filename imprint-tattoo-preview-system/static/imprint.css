@@ -1,6 +1,6 @@
 @font-face  {
     font-family: "Afacad Flux";
-    src: url("/app/static/AfacadFlux.ttf") format("truetype");
+    src: url("app/static/AfacadFlux.ttf") format("truetype");
     font-weight: 100 1000;
     font-style: normal;
     font-display: swap;

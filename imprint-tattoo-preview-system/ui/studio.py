@@ -22,7 +22,7 @@ def heading(active="studio", include_masthead=True):
     mark = "imprint-mark-dark.png" if st.session_state.dark_mode else "imprint-mark.png"
     with st.container(key="topbar"):
         st.html(
-            f'<a class="brand-mark" href="{_page_url("studio")}" aria-label="IMPRINT studio"><img src="/app/static/{mark}" alt="IMPRINT"></a><span class="mobile-page-label">{active.title()}</span>'
+            f'<a class="brand-mark" href="{_page_url("studio")}" aria-label="IMPRINT studio"><img src="app/static/{mark}" alt="IMPRINT"></a><span class="mobile-page-label">{active.title()}</span>'
         )
         st.html(
             '<nav class="top-links" aria-label="Main navigation">'

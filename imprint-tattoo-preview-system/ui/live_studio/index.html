@@ -186,7 +186,7 @@
         #axes input::-webkit-inner-spin-button{appearance:none}
         #reset{width:100%;margin-top:16px;border-radius:var(--control-radius);font:var(--button-type);letter-spacing:.035em}
         #reset:disabled{display:flex;align-items:center;justify-content:center;gap:var(--space-2);background:var(--disabled-button-background);color:var(--disabled-button-text);border:0;opacity:1}
-        #reset:disabled::before,#action:disabled::before{content:"";display:inline-block;width:10px;height:12px;background:currentColor;mask:url('/app/static/panel-icons/lock.png') center/contain no-repeat}
+        #reset:disabled::before,#action:disabled::before{content:"";display:inline-block;width:10px;height:12px;background:currentColor;mask:url('../../app/static/panel-icons/lock.png') center/contain no-repeat}
         #action:disabled{background:var(--idle-action);color:var(--idle-text);opacity:1;border-color:transparent}
         #controls:has(#reset:disabled){border-radius:var(--card-radius)}
         #controls:has(#reset:disabled)>label{margin-top:12px}
@@ -218,7 +218,7 @@
         #plus{--tool-icon:var(--glyph-plus)}
         #full{--tool-icon:var(--glyph-full)}
 
-        @font-face{font-family:"Afacad Flux";src:url('/app/static/AfacadFlux.ttf') format('truetype');font-weight:100 1000;font-display:swap}
+        @font-face{font-family:"Afacad Flux";src:url('../../app/static/AfacadFlux.ttf') format('truetype');font-weight:100 1000;font-display:swap}
         #empty p{margin:8px 0 18px;color:#cbc9c1}
         @media(max-width:540px),(max-height:370px){
             #viewport:has(#empty:not([hidden]))::before{display:none}

@@ -114,8 +114,8 @@ button{transition:background-color var(--motion-fast),box-shadow var(--motion-fa
 .st-key-images_panel .field-label{margin:17px 0 8px}
 .st-key-images_panel h2+.field-label,.st-key-images_panel>div:has(h2)+div .field-label{margin-top:14px}
 .st-key-images_panel .locked-design::before,.panel-icon{display:inline-block;background:currentColor;mask:var(--icon) center/contain no-repeat}
-.st-key-images_panel .locked-design::before,.lock-icon{--icon:url('/app/static/panel-icons/lock.png');width:16px;height:18px}
-.image-icon{--icon:url('/app/static/panel-icons/image.png');width:22px;height:20px;color:var(--muted);opacity:.55}
+.st-key-images_panel .locked-design::before,.lock-icon{--icon:url('app/static/panel-icons/lock.png');width:16px;height:18px}
+.image-icon{--icon:url('app/static/panel-icons/image.png');width:22px;height:20px;color:var(--muted);opacity:.55}
 .download-icon{--icon:var(--glyph-download);width:var(--icon-size);height:var(--icon-size)}
 .st-key-results_slot{gap:var(--space-4)!important}
 .result-slots{margin:20px 0 7px}

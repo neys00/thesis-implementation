@@ -153,7 +153,7 @@ def upload_control(role, replace):
         else:
             label = "Drop a photo or browse" if body else "Drop a tattoo design or browse"
             helper = "JPG, PNG or WebP · up to 16 MB" if body else "PNG, JPG or SVG · artwork extracted automatically"
-            icon = '<img src="/app/static/panel-icons/camera.png" alt="" width="18" height="16">' if body else "↑"
+            icon = '<img src="app/static/panel-icons/camera.png" alt="" width="18" height="16">' if body else "↑"
             st.html(f'<div class="picker-face"><i aria-hidden="true">{icon}</i><strong>{label}</strong><small>{helper}</small></div>')
         st.file_uploader(
             label,
