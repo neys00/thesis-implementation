@@ -11,7 +11,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 from ui.styles import theme_css
-from ui.studio import heading, footer, WORDMARK
+from ui.studio import heading, footer, WORDMARK, navigate
 from ui.studio_media import live, uri
 
 s = st.session_state
@@ -35,7 +35,7 @@ if not s.get("opened"):
             st.rerun()
     st.stop()
 
-page = st.query_params.get("page", "studio")
+page = s.setdefault("current_page", st.query_params.get("page", "studio"))
 if page == "research":
     from ui.research import research_page
 
@@ -57,7 +57,7 @@ if page == "about":
         and event.get("id") != s.get("last_page_navigation")
     ):
         s.last_page_navigation = event["id"]
-        st.query_params["page"] = "studio"
+        navigate("studio")
         st.rerun()
     st.stop()
 

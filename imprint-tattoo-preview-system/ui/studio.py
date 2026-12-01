@@ -15,31 +15,34 @@ def switch_theme():
     st.query_params["theme"] = "dark" if st.session_state.dark_mode else "light"
 
 
+def navigate(page):
+    st.session_state.current_page = page
+    st.query_params["page"] = page
+
+
+def page_options(active, mobile=False):
+    key = "mobile_pages" if mobile else "desktop_pages"
+    with st.container(key=key, horizontal=not mobile):
+        for page in ("studio", "research", "about"):
+            st.button(
+                page.title(), key=f"{key}_{page}",
+                type="primary" if page == active else "secondary",
+                on_click=navigate, args=(page,),
+            )
+
+
 def heading(active="studio", include_masthead=True):
-    studio_current = ' aria-current="page"' if active == "studio" else ""
-    research_current = ' aria-current="page"' if active == "research" else ""
-    about_current = ' aria-current="page"' if active == "about" else ""
     mark = "imprint-mark-dark.png" if st.session_state.dark_mode else "imprint-mark.png"
     with st.container(key="topbar"):
         st.html(
             f'<a class="brand-mark" href="{_page_url("studio")}" aria-label="IMPRINT studio"><img src="app/static/{mark}" alt="IMPRINT"></a><span class="mobile-page-label">{active.title()}</span>'
         )
-        st.html(
-            '<nav class="top-links" aria-label="Main navigation">'
-            f'<a href="{_page_url("studio")}"{studio_current}>Studio</a>'
-            f'<a href="{_page_url("research")}"{research_current}>Research</a>'
-            f'<a href="{_page_url("about")}"{about_current}>About</a></nav>'
-        )
+        page_options(active)
         with st.container(key="nav_actions", horizontal=True):
             action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
             with st.container(key="mobile_menu"):
                 with st.popover("Menu"):
-                    st.html(
-                        '<nav class="mobile-pages" aria-label="Studio sections">'
-                        f'<a href="{_page_url("studio")}"{studio_current}>Studio</a>'
-                        f'<a href="{_page_url("research")}"{research_current}>Research</a>'
-                        f'<a href="{_page_url("about")}"{about_current}>About</a></nav>'
-                    )
+                    page_options(active, mobile=True)
             st.button(action, key="theme_button", help=action, on_click=switch_theme)
             with st.popover("Help"):
                 if st.button("Replay introduction", key="guide_replay", help="Replay introduction"):
