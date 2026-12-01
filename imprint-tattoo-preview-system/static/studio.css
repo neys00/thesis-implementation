@@ -417,3 +417,6 @@ button{transition:background-color var(--motion-fast),box-shadow var(--motion-fa
 .st-key-desktop_pages button[kind=primary] p::after{content:" ]"}
 .st-key-mobile_pages button{width:100%;background:transparent;border:0;justify-content:flex-start}
 @media(max-width:767px){.st-key-topbar>:has(.st-key-desktop_pages),.st-key-desktop_pages{display:none!important}}
+/* Cloud positions its transparent header over the first row of app controls. */
+[data-testid=stHeader],[data-testid=stHeader] *{pointer-events:none!important}
+[data-testid=stHeader] :is(button,a,[role=button]){pointer-events:auto!important}
