@@ -16,13 +16,12 @@ with sync_playwright() as p:
     intro = page.frame_locator(".st-key-intro iframe").locator("#ink-sequence")
     intro.wait_for(state="visible",timeout=90000)
     page.wait_for_function("!document.documentElement.classList.contains('imprint-introducing')")
-    page.reload()
     page.get_by_role("heading", name="Your images").wait_for(timeout=90000)
 
     def component(key):
         return page.locator(".st-key-" + key).frame_locator('iframe[data-testid="stCustomComponentV1"]')
 
-    action = component("primary_action").get_by_role("button")
+    action = component("primary_action").locator("#action")
     expect(action).to_be_disabled()
     expect(intro).to_be_hidden()
     for w in [360, 390, 768, 1024, 1280, 1920, 1440]:
@@ -33,15 +32,13 @@ with sync_playwright() as p:
     page.locator(".st-key-body_picker input[type=file]").set_input_files(
         str(ROOT / "ui/samples/body.png")
     )
+    page.get_by_role("button", name="Arm", exact=True).click()
     page.locator(".st-key-design_picker input[type=file]").set_input_files(
         str(ROOT / "ui/samples/design.png")
     )
     expect(page.get_by_text("design.png", exact=True)).to_have_count(1, timeout=30000)
     expect(action).to_be_disabled()
-    page.get_by_role("button", name="Arm", exact=True).click()
     confirmation = component("placement_surface").get_by_role("button", name="Confirm placement")
-    expect(confirmation).to_be_disabled()
-    page.get_by_role("button", name="Confirm photo shows arm").click()
     expect(confirmation).to_be_enabled(timeout=30000)
     expect(action).to_be_disabled()
     surface = component("placement_surface")
@@ -52,9 +49,12 @@ with sync_playwright() as p:
     surface.locator("#full").click()
     assert surface.locator("#surface").evaluate("el=>document.fullscreenElement===el")
     surface.locator("#full").click()
-    slider = component("adjust_slot").locator("#opacity")
-    slider.focus()
+    controls = component("adjust_slot")
+    controls.locator("summary").click()
+    slider = controls.locator("#opacity")
+    expect(slider).to_be_enabled()
     slider.press("ArrowLeft")
+    expect(slider).to_have_value("0.94")
     surface.get_by_role("button", name="Undo last edit").click()
     expect(slider).to_have_value("0.95")
     x_field = component("adjust_slot").locator("#x")
@@ -62,6 +62,7 @@ with sync_playwright() as p:
     x_field.press("Tab")
     for width in (390, 1280):
         page.set_viewport_size({"width": width, "height": 920})
+        expect(x_field).to_be_visible()
         expect(x_field).to_have_value("520")
     surface.get_by_role("button", name="Undo last edit").click()
     expect(x_field).to_have_value("512")
@@ -69,27 +70,30 @@ with sync_playwright() as p:
     x_field.press("Tab")
     confirmation.click()
     expect(action).to_be_enabled(timeout=30000)
-    study_model = page.get_by_role("checkbox", name="Use study CycleGAN", exact=False)
-    if study_model.count():
-        study_model.check()
     expect(slider).to_be_disabled()
     expect(x_field).to_have_value("520")
-    page.get_by_role("button", name="Edit placement").click()
+    page.locator(".st-key-edit_confirmed button").click()
     expect(action).to_be_disabled()
     expect(slider).to_be_enabled()
     expect(x_field).to_have_value("520")
     confirmation.click()
     expect(action).to_be_enabled(timeout=30000)
     action.click()
-    page.get_by_role("button", name="Adjust placement").wait_for(timeout=120000)
-    expect(action).to_have_text("Download PNG")
+    edit = component("primary_action").get_by_role("button", name="Edit placement")
+    edit.wait_for(timeout=120000)
+    expect(action).to_have_accessible_name("Download PNG")
     expect(page.get_by_role("radio", name="CycleGAN-assisted blend")).to_have_count(1)
-    with page.expect_download() as dl:
-        action.click()
-    with Image.open(dl.value.path()) as im:
-        assert im.size == (1024, 1024)
-    page.get_by_role("button", name="Slider", exact=True).click()
-    page.get_by_role("button", name="Adjust placement").click()
+    downloads = []
+    for label in ("CycleGAN-assisted blend", "Composite"):
+        page.get_by_text(label, exact=True).first.click()
+        with page.expect_download() as dl:
+            action.click()
+        with Image.open(dl.value.path()) as im:
+            assert im.format == "PNG" and im.size == (1024, 1024)
+            downloads.append(im.convert("RGB").tobytes())
+    assert downloads[0] != downloads[1]
+    page.get_by_text("Slider", exact=True).click()
+    edit.click()
     expect(action).to_have_text("Generate preview")
     expect(page.locator("[data-testid=stException]")).to_have_count(0)
     print(

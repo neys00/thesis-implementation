@@ -940,20 +940,6 @@
             introTimer = setTimeout(complete, 3000);
         }
 
-        function mediaQuery() {
-            try { return window.top.matchMedia("(max-width: 767px)"); }
-            catch { return window.matchMedia("(max-width: 767px)"); }
-        }
-
-        const phone = mediaQuery();
-        const adaptControls = () => {
-            if (a.role === "controls") {
-                $("controls").open = false;
-                queueHeight();
-            }
-        };
-        if (phone.addEventListener) phone.addEventListener("change", adaptControls);
-        else phone.addListener?.(adaptControls);
         $("controls").addEventListener("toggle", queueHeight);
 
         function updateAction(old) {
@@ -1055,7 +1041,6 @@
                 assets?.close();
                 assets = null;
             }
-            if (role === "controls" && (old.role !== "controls" || old.edit !== a.edit)) adaptControls();
             if (role === "action") updateAction(old);
             sync();
             queueHeight();

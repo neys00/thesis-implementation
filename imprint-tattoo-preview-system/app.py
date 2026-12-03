@@ -124,7 +124,7 @@ def workspace():
             raw = uri(body["photo"].rgb, display_photo=True) if body else ""
             art = uri(cropped_art(s.extract.result())) if extracted and s.part else ""
             if output:
-                raw = uri(output[0].get("Refined", output[0]["TPS"]))
+                raw = uri(output[0].get(s.get("output_choice", "Refined"), output[0]["TPS"]))
             elif confirmed:
                 original, _, (left, top, right, bottom), composite = s.placed
                 placed_images = {
