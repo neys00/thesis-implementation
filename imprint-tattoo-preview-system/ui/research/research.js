@@ -240,6 +240,10 @@ const frame = window.frameElement;
 const main = document.querySelector("main");
 const nav = document.querySelector("nav");
 const links = Array.from(nav.querySelectorAll("a"));
+const sectionChoice = get("sectionChoice");
+for (const link of links) {
+    sectionChoice.add(new Option(link.textContent, link.hash));
+}
 const sections = links.map(link => get(link.hash.slice(1)));
 const scroller = frame?.closest('[data-testid="stMain"]') || host.document.scrollingElement;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -277,12 +281,10 @@ function update() {
     }
     if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) selected = sections.at(-1);
     const active = links[sections.indexOf(selected)];
+    sectionChoice.value = active.hash;
     if (!active.hasAttribute("aria-current")) {
         links.forEach(link => link.removeAttribute("aria-current"));
         active.setAttribute("aria-current", "location");
-        if (active.offsetLeft < nav.scrollLeft || active.offsetLeft + active.offsetWidth > nav.scrollLeft + nav.clientWidth) {
-            nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
-        }
     }
 }
 function queue() {
@@ -298,12 +300,16 @@ function jump(hash, smooth = false) {
     scroller.scrollTo({top, behavior:smooth && !reducedMotion.matches ? "smooth" : "instant"});
     if (smooth) section.focus({preventScroll:true});
 }
+function navigateSection(hash) {
+    if (host.location.hash !== hash) host.history.pushState(host.history.state, "", hash);
+    jump(hash, true);
+}
+sectionChoice.addEventListener("change", () => navigateSection(sectionChoice.value));
 main.addEventListener("click", event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (host.location.hash !== link.hash) host.history.pushState(host.history.state, "", link.hash);
-    jump(link.hash, true);
+    navigateSection(link.hash);
 });
 host.addEventListener("hashchange", () => jump(host.location.hash || "#overview"));
 scroller.addEventListener("scroll", queue, {passive:true});

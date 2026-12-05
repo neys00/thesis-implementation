@@ -2,13 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);background:var(--page);font:400 18px/1.48 "Afacad Flux",sans-serif}
 main{max-width:1320px;margin:auto;padding:0 clamp(8px,2vw,30px) 20px}
-nav{position:relative;z-index:2;display:flex;align-items:center;gap:clamp(2px,1.2vw,22px);overflow-x:auto;background:var(--page);border-block:1px solid var(--edge);scrollbar-width:thin}
 nav a,button,summary{min-height:44px}
-nav a{position:relative;display:grid;place-items:center;padding:0 10px;flex:none;color:inherit;text-decoration:none;font:var(--label-type)}
-nav a[aria-current]{color:var(--accent-ink)}
-nav a[aria-current]::before,nav a[aria-current]::after{position:absolute;align-self:center}
-nav a[aria-current]::before{content:"[" / "";inset-inline-start:0}
-nav a[aria-current]::after{content:"]" / "";inset-inline-end:0}
 nav a:hover,summary:hover,button:hover{background:var(--soft)}
 :where(a,summary,button,input):focus-visible{outline:3px solid var(--focus-color);outline-offset:-3px}
 :where(a,summary,button):active{opacity:.72}
@@ -222,15 +216,40 @@ button{margin-top:12px;background:transparent;border:1px solid var(--edge);borde
 
 /* Publication index and opening spread */
 nav {
-    counter-reset: chapter;
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; align-items: stretch;
+    border-block: 1px solid var(--edge);
     background: linear-gradient(var(--accent-ink),var(--accent-ink)) left bottom / var(--progress,0%) 2px no-repeat var(--page);
-    overscroll-behavior-x: contain;
 }
-nav a { counter-increment: chapter; transition: color .2s, background-color .2s; }
-nav a::before { content: counter(chapter, decimal-leading-zero); position: static; font-size: 10px; color: var(--muted); }
-nav a { display: flex; align-items: center; gap: 4px; }
-nav a[aria-current]::before { position: static; content: counter(chapter, decimal-leading-zero); color: inherit; }
-nav a[aria-current]::after { content: ""; position: absolute; inset: auto 8px 4px; height: 2px; background: currentColor; }
+nav a {
+    position: relative; display: grid; align-content: center; gap: 4px;
+    padding: 10px 12px; color: inherit; text-decoration: none;
+    font: var(--label-type); font-size: 13px; line-height: 1.15;
+    transition: color .2s, background-color .2s;
+}
+nav a[aria-current] { color: var(--accent-ink); }
+nav a[aria-current]::after {
+    content: ""; position: absolute; inset: 50% 2px auto; height: 13px; transform: translateY(-50%);
+    background: linear-gradient(currentColor,currentColor) left top,
+                linear-gradient(currentColor,currentColor) left bottom,
+                linear-gradient(currentColor,currentColor) right top,
+                linear-gradient(currentColor,currentColor) right bottom;
+    background-size: 3px 1px; background-repeat: no-repeat; border-inline: 1px solid;
+}
+.compact-index { display: none; }
+@media(max-width:860px) {
+    nav a { display: none; }
+    .compact-index {
+        width: 100%; display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; padding: 4px 8px; color: var(--text); font: var(--label-type); font-size: 13px;
+    }
+    .compact-index select {
+        max-width: 67%; min-height: 44px; padding-inline: 10px;
+        font: inherit; color: var(--accent-ink); background: var(--panel);
+        border: 1px solid var(--edge); border-radius: 4px;
+    }
+    .compact-index select:focus-visible { outline: 2px solid var(--focus-color); }
+}
 .opening { grid-template-columns: minmax(0,1.3fr) minmax(0,.7fr); gap: 18px clamp(24px,5vw,80px); }
 .opening h1 { font-size: clamp(38px,4.6vw,72px); line-height: .98; }
 .title-block #intro { font-size: clamp(18px,1.6vw,23px); max-width: 54ch; margin: 20px 0; }
