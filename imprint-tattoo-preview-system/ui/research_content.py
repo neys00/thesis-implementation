@@ -20,115 +20,70 @@ CYCLEGAN_PARTITIONS = [
     {"partition": "Testing", "domain_a": 6084, "domain_b": 90},
 ]
 
-METHOD_RESULTS = [
-    {"name": "TPS baseline", "fid": 218.1487, "kid": 0.062114, "tone": "baseline"},
-    {
-        "name": "CycleGAN-translated",
-        "fid": 265.4254,
-        "kid": 0.101070,
-        "tone": "neutral",
-    },
-]
-
 RESEARCH_CONTENT = {
     "study_title": (
         "A Hybrid Tattoo Preview System Based on 2D Geometric Warping, "
         "CycleGAN Translation, and Distributional Similarity Evaluation"
     ),
     "intro": (
-        "A hybrid approach to digital tattoo visualization through segmentation, "
-        "geometric warping, and image-to-image translation."
+        "A flat tattoo design changes shape and appearance when placed on skin. "
+        "This study asks whether geometric warping can place the design on a photograph "
+        "and whether learned translation brings those previews closer to real tattoo photographs."
     ),
     "methods": [
-        {
-            "step": "01 / 03",
-            "name": "Extract",
-            "title": "U-Net-based tattoo segmentation",
-            "description": (
-                "A U-Net semantic segmentation model separates tattoo ink from "
-                "surrounding skin in real tattoo images. Its binary mask identifies "
-                "the foreground for subsequent geometric transformation."
-            ),
-            "tags": ["U-Net", "Binary mask", "Semantic segmentation"],
-        },
-        {
-            "step": "02 / 03",
-            "name": "Warp",
-            "title": "Thin-Plate Spline transformation",
-            "description": (
-                "TPS adapts a tattoo design to a designated placement region. "
-                "The implementation uses a 7 × 7 control grid, inverse-coordinate "
-                "mapping, annotated placement regions, and grayscale darkening "
-                "for the initial composite."
-            ),
-            "tags": ["TPS", "7 × 7 control grid", "2D warping"],
-        },
-        {
-            "step": "03 / 03",
-            "name": "Translate",
-            "title": "CycleGAN image-to-image translation",
-            "description": (
-                "CycleGAN performs unpaired translation between TPS-generated "
-                "tattoo previews and real tattoo photographs to investigate "
-                "visual appearance refinement."
-            ),
-            "tags": ["Unpaired translation", "Cycle consistency", "Adversarial learning"],
-        },
+        ("Image and mask preprocessing", "Resize images and masks to 256 × 256 using bicubic interpolation for images "
+         "and nearest-neighbor interpolation for masks. Normalize segmentation pixels to [0, 1] and binarize masks."),
+        ("U-Net foreground extraction", "Train U-Net for 50 epochs with combined binary cross-entropy and Dice loss. "
+         "Compare predicted tattoo foregrounds with hand-annotated masks on unaugmented test images."),
+        ("Thin-plate spline placement", "Use placement polygons, back guide points and a 7 × 7 TPS control grid to deform "
+         "the design and mask. Inverse mapping and grayscale darkening produce the baseline composite. "
+         "The batch experiment used matched annotation masks. Their provenance as U-Net predictions was unconfirmed."),
+        ("Unpaired CycleGAN translation", "Learn between unpaired TPS previews (Domain A) and real tattoo photographs "
+         "(Domain B). Two six-block ResNet generators and two 70 × 70 PatchGAN discriminators were "
+         "trained with batch size one and Adam at 0.0001. Training resumed at 7,000 iterations "
+         "and completed 8,222 of 20,000 planned additional iterations."),
+        ("Studio comparison and export", "In the application, select a body region and adjust position, size, rotation "
+         "and opacity. Generation produces a TPS composite and an assisted preview using two forward "
+         "translation calls and pigment integration. Compare the previews and export either at photo dimensions."),
+    ],
+    "functional_results": [
+        ("Primary workflows", "15/15", "100%", "Five cases each on arms, legs and backs. All nine workflow checks passed in every case."),
+        ("Additional scenarios", "7/7", "100%", "Missing or invalid inputs, empty foreground, placement reset and repeat generation. Same-session input replacement was excluded."),
+    ],
+    "distribution_rows": [
+        ("A → B", "TPS baseline", "218.1487", "0.062114", "0.006669"),
+        ("A → B", "Translated preview", "265.4254", "0.101070", "0.007647"),
+        ("B → A", "Real-image baseline", "218.1487", "0.064338", "0.005423"),
+        ("B → A", "Translated photograph", "266.0281", "0.103038", "0.006019"),
+    ],
+    "evaluation": [
+        ("Dice & IoU", "How much does the predicted ink mask overlap the annotation? Dice divides twice the shared area by the sum of both areas. IoU divides the shared area by their union. Both reach one for identical nonempty masks."),
+        ("SSIM & PSNR", "How closely does a round trip recover its input? SSIM compares local luminance, contrast and structure. PSNR measures pixel reconstruction error on a decibel scale. Higher scores indicate closer recovery after both generators."),
+        ("FID & KID", "How close are two image collections in Inception-v3 feature space? FID compares feature means and covariances. KID estimates a kernel-based discrepancy. Lower values indicate closer distributions within this comparison."),
+        ("Functional testing", "Can a user complete the workflow? Each case checks upload, extraction, placement, generation, comparison and export against expected behavior. The pass rate measures execution under the tested conditions."),
     ],
     "kpis": [
         {
             "label": "Mean Dice coefficient",
-            "value": 0.8823,
             "display": "0.8823",
-            "decimals": 4,
-            "suffix": "",
         },
         {
             "label": "Mean intersection over union",
-            "value": 0.8209,
             "display": "0.8209",
-            "decimals": 4,
-            "suffix": "",
         },
         {
             "label": "Complete TPS output sets",
-            "value": TPS_COMPLETE_TOTAL,
             "display": f"{TPS_COMPLETE_TOTAL:,}",
-            "decimals": 0,
-            "suffix": "",
         },
         {
             "label": "TPS batch completion rate",
-            "value": TPS_COMPLETION_RATE,
             "display": f"{TPS_COMPLETION_RATE:.2f}%",
-            "decimals": 2,
-            "suffix": "%",
         },
     ],
-    "method_results": METHOD_RESULTS,
-    "metric_descriptions": {
-        "fid": {
-            "name": "Fréchet Inception Distance",
-            "short": "FID",
-            "description": (
-                "Compares feature distributions; lower values indicate closer "
-                "distributional similarity for the evaluated sets."
-            ),
-        },
-        "kid": {
-            "name": "Kernel Inception Distance",
-            "short": "KID",
-            "description": (
-                "Estimates feature-distribution distance; lower values indicate "
-                "closer distributional similarity for the evaluated sets."
-            ),
-        },
-    },
     "distribution_interpretation": (
-        "Under the evaluated conditions, TPS-generated tattoo previews obtained "
-        "lower FID and KID scores than CycleGAN-translated outputs. The findings "
-        "indicate that CycleGAN translation did not improve distributional "
-        "similarity relative to the TPS baseline."
+        "On this held-out set, the TPS previews were closer to real tattoo "
+        "photographs in Inception feature space. Both distances increased "
+        "after CycleGAN translation."
     ),
     "qualitative_findings": (
         "Translated outputs exhibited changes in coloration, skin texture, and "
@@ -154,7 +109,7 @@ RESEARCH_CONTENT = {
         "completion_rate": TPS_COMPLETION_RATE,
     },
     "cyclegan_reconstruction": [
-        {"metric": "Mean cycle SSIM", "domain_a": 0.8530, "domain_b": 0.7011},
+        {"metric": "Mean cycle SSIM", "domain_a": "0.8530", "domain_b": "0.7011"},
         {"metric": "Mean cycle PSNR", "domain_a": "20.3684 dB", "domain_b": "18.6262 dB"},
     ],
     "limitations": [
@@ -210,10 +165,8 @@ RESEARCH_CONTENT = {
         {
             "title": "End-to-end validation",
             "description": (
-                "Component-level results do not independently establish the "
-                "integrated system's effectiveness. TPS experiments used "
-                "annotation-directory masks not confirmed to be exported "
-                "U-Net predictions."
+                "The functional cases establish operational feasibility. Anatomical accuracy, "
+                "perceived realism and broader reliability require separate validation."
             ),
         },
     ],

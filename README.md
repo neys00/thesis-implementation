@@ -27,6 +27,20 @@ The cloud entry point downloads and verifies the model weights on startup, then 
 
 The Studio render path lives in [studio_render.py](imprint-tattoo-preview-system/pipeline/studio_render.py). The [research pipeline](imprint-tattoo-preview-system/pipeline/orchestrator.py) provides separate diagnostics. Model identities and hashes are recorded in [config.yaml](imprint-tattoo-preview-system/config.yaml). See the [implementation provenance](imprint-tattoo-preview-system/original/implementation_provenance.md) for the relationship to the original experiments and the limits of historical figure reproduction.
 
+## Interface colors
+
+[Studio design tokens](imprint-tattoo-preview-system/static/studio-tokens.css) define the palette used by the Streamlit shell and its embedded components.
+
+| Role | Light theme | Dark theme |
+| --- | --- | --- |
+| Page / panel | Warm paper / ivory | Charcoal / graphite |
+| Text / secondary text | Ink / warm gray | Ivory / pale gray |
+| Selected links and focus rings | Olive | Lime |
+| Navigation bar | Ink with lime selection | Paper with olive selection |
+| Primary actions | Lime fill with ink lettering | Lime fill with ink lettering |
+
+Use `--page`, `--panel`, `--text`, and `--muted` for content. Use `--accent-ink` for interactive text, `--focus-outline` for keyboard focus, and `--chrome-accent` for the selected page on the navigation bar. The footer and preview canvas use fixed dark surfaces in both themes. When changing the native light-theme defaults, synchronize the two Streamlit configuration files with the tokens.
+
 ## Setup
 
 Python 3.11 (64-bit) is required. Model weights are downloaded locally and verified against the SHA-256 values in `imprint-tattoo-preview-system/config.yaml`.

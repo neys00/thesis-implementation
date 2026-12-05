@@ -5,44 +5,33 @@ import streamlit as st
 WORDMARK = base64.b64encode((Path(__file__).resolve().parents[1] / "static/wordmark.svg").read_bytes()).decode()
 
 
-def _page_url(page):
-    theme = "dark" if st.session_state.dark_mode else "light"
-    return f"?page={page}&theme={theme}"
-
-
 def switch_theme():
     st.session_state.dark_mode = not st.session_state.dark_mode
     st.query_params["theme"] = "dark" if st.session_state.dark_mode else "light"
 
 
-def navigate(page):
-    st.session_state.current_page = page
-    st.query_params["page"] = page
-
-
-def page_options(active, mobile=False):
+def page_options(active, pages, mobile=False):
     key = "mobile_pages" if mobile else "desktop_pages"
     with st.container(key=key, horizontal=not mobile):
-        for page in ("studio", "research", "about"):
-            st.button(
-                page.title(), key=f"{key}_{page}",
-                type="primary" if page == active else "secondary",
-                on_click=navigate, args=(page,),
-            )
+        for name, route in pages.items():
+            if name == active:
+                st.html(f'<span class="current-page" aria-current="page">{name.title()}</span>')
+            else:
+                st.page_link(route, label=name.title(), width="stretch" if mobile else "content")
 
 
-def heading(active="studio", include_masthead=True):
+def heading(active, pages, include_masthead=True):
     mark = "imprint-mark-dark.png" if st.session_state.dark_mode else "imprint-mark.png"
     with st.container(key="topbar"):
         st.html(
-            f'<a class="brand-mark" href="{_page_url("studio")}" aria-label="IMPRINT studio"><img src="app/static/{mark}" alt="IMPRINT"></a><span class="mobile-page-label">{active.title()}</span>'
+            f'<a id="page-top" class="brand-mark" href="./" aria-label="IMPRINT studio"><img src="app/static/{mark}" alt="IMPRINT"></a><span class="mobile-page-label">{active.title()}</span>'
         )
-        page_options(active)
+        page_options(active, pages)
         with st.container(key="nav_actions", horizontal=True):
-            action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
             with st.container(key="mobile_menu"):
                 with st.popover("Menu"):
-                    page_options(active, mobile=True)
+                    page_options(active, pages, mobile=True)
+            action = "Switch to light mode" if st.session_state.dark_mode else "Switch to dark mode"
             st.button(action, key="theme_button", help=action, on_click=switch_theme)
             with st.popover("Help"):
                 if st.button("Replay introduction", key="guide_replay", help="Replay introduction"):
@@ -72,6 +61,9 @@ def heading(active="studio", include_masthead=True):
 
 
 def footer():
-    st.html("""<footer class="imprint-foot"><span>IMPRINT. Tattoo preview system</span>
-      <span class="foot-rule" aria-hidden="true"></span><span class="foot-star" aria-hidden="true">✳</span>
-      <span class="foot-rule" aria-hidden="true"></span><span class="foot-methods">[ Warp / Blend / CycleGAN ]</span></footer>""")
+    st.html(f"""<footer class="imprint-foot">
+      <div class="foot-brand">
+        <img src="data:image/svg+xml;base64,{WORDMARK}" alt="IMPRINT." width="120" height="27">
+        <span>TATTOO PREVIEW SYSTEM</span>
+      </div>
+    </footer>""")

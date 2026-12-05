@@ -10,8 +10,9 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 
 [theme]
+# Native widgets use the light palette from static/studio-tokens.css.
 base = "light"
-primaryColor = "#687d12"
-backgroundColor = "#edeae4"
-secondaryBackgroundColor = "#e7e5dc"
-textColor = "#111210"
+primaryColor = "#506315"
+backgroundColor = "#eeebe4"
+secondaryBackgroundColor = "#f7f5ee"
+textColor = "#0c0c0d"

@@ -38,6 +38,7 @@
             border-color: var(--black);
             font-weight: bold;
         }
+        html:has(#actionRow:not([hidden])) {background:var(--panel)}
         #actionRow {display:flex;align-items:center;gap:var(--space-3)}
         #editPlacement {display:grid;place-items:center;width:var(--control-height);height:var(--control-height);flex:none;padding:0}
         #action {display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)}
@@ -992,6 +993,7 @@
                 a.enabled = false;
             }
             const role = a.role;
+            document.documentElement.dataset.theme = a.dark || role !== "action" ? "dark" : "light";
             $("surface").hidden = role !== "canvas";
             $("controls").hidden = role !== "controls";
             $("actionRow").hidden = role !== "action";
